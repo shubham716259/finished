@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGoogleLogin } from "@react-oauth/google";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { modalBackdropVariants, modalPanelVariants } from "../utils/motionVariants";
 import { FcGoogle } from "react-icons/fc";
 import { FaUserPlus, FaChevronRight } from "react-icons/fa";
+import "../styles/googleModal.css";
 
 const GoogleSignInButton = ({
   text = "Continue with Google",
@@ -20,6 +23,15 @@ const GoogleSignInButton = ({
   const [useCustomAccount, setUseCustomAccount] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customEmail, setCustomEmail] = useState("");
+
+  useEffect(() => {
+    if (!showChooserModal) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setShowChooserModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showChooserModal]);
 
   const hasConfiguredClientId =
     import.meta.env.VITE_GOOGLE_CLIENT_ID &&
@@ -128,17 +140,35 @@ const GoogleSignInButton = ({
       </button>
 
       {/* Google Account Chooser Dialog (Google Identity Services Style) */}
-      {showChooserModal && (
-        <div className="google-modal-overlay">
-          <div className="google-modal-card google-chooser-card">
-            <button
-              type="button"
-              className="close-btn"
-              onClick={() => setShowChooserModal(false)}
-              aria-label="Close Google Sign-In"
+      <AnimatePresence>
+        {showChooserModal && (
+          <motion.div
+            className="google-modal-overlay"
+            onClick={() => setShowChooserModal(false)}
+            variants={modalBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <motion.div
+              className="google-modal-card google-chooser-card"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Sign in with Google"
+              onClick={(e) => e.stopPropagation()}
+              variants={modalPanelVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
             >
-              ×
-            </button>
+              <button
+                type="button"
+                className="close-btn"
+                onClick={() => setShowChooserModal(false)}
+                aria-label="Close Google Sign-In"
+              >
+                ×
+              </button>
 
             {/* Google Header */}
             <div className="google-modal-header">
@@ -152,7 +182,8 @@ const GoogleSignInButton = ({
             {!useCustomAccount ? (
               <div className="google-accounts-list">
                 {/* Detected / Default User Account */}
-                <div
+                <button
+                  type="button"
                   className="google-account-item"
                   onClick={() =>
                     handleSelectAccount({
@@ -161,8 +192,6 @@ const GoogleSignInButton = ({
                       avatar: null,
                     })
                   }
-                  role="button"
-                  tabIndex={0}
                 >
                   <div className="google-avatar-badge default-avatar">S</div>
                   <div className="google-account-details">
@@ -171,11 +200,12 @@ const GoogleSignInButton = ({
                       shubham716259@gmail.com
                     </span>
                   </div>
-                  <FaChevronRight className="account-arrow" />
-                </div>
+                  <FaChevronRight className="account-arrow" aria-hidden="true" />
+                </button>
 
                 {/* Secondary CookFusion Demo Chef Account */}
-                <div
+                <button
+                  type="button"
                   className="google-account-item"
                   onClick={() =>
                     handleSelectAccount({
@@ -184,26 +214,23 @@ const GoogleSignInButton = ({
                       avatar: null,
                     })
                   }
-                  role="button"
-                  tabIndex={0}
                 >
                   <div className="google-avatar-badge chef-avatar">🍳</div>
                   <div className="google-account-details">
                     <span className="account-name">CookFusion Chef</span>
                     <span className="account-email">chef@cookfusion.com</span>
                   </div>
-                  <FaChevronRight className="account-arrow" />
-                </div>
+                  <FaChevronRight className="account-arrow" aria-hidden="true" />
+                </button>
 
                 {/* Use Another Account Option */}
-                <div
+                <button
+                  type="button"
                   className="google-account-item use-other-account"
                   onClick={() => setUseCustomAccount(true)}
-                  role="button"
-                  tabIndex={0}
                 >
                   <div className="google-avatar-badge other-avatar">
-                    <FaUserPlus />
+                    <FaUserPlus aria-hidden="true" />
                   </div>
                   <div className="google-account-details">
                     <span className="account-name">
@@ -213,8 +240,8 @@ const GoogleSignInButton = ({
                       Sign in with a different email
                     </span>
                   </div>
-                  <FaChevronRight className="account-arrow" />
-                </div>
+                  <FaChevronRight className="account-arrow" aria-hidden="true" />
+                </button>
               </div>
             ) : (
               /* Custom Google Account Input Form */
@@ -272,9 +299,10 @@ const GoogleSignInButton = ({
                 .
               </p>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

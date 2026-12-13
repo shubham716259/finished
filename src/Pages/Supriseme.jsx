@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { AnimatePresence, motion } from "framer-motion";
 import { selectIsFavorite, toggleFavorite } from "../store/favoritesSlice";
+import { getRecipeMetadata } from "../utils/recipeMeta";
+import { EASE_OUT, panelFadeVariants } from "../utils/motionVariants";
 import { useToast } from "../context/ToastContext";
 import {
   filterMealsByCategory,
@@ -19,6 +22,7 @@ import {
   FaGlobeAmericas,
   FaRedoAlt,
   FaFire,
+  FaClock,
 } from "react-icons/fa";
 import "../styles/surpriseMe.css";
 
@@ -106,6 +110,8 @@ const SurpriseMe = () => {
         .slice(0, 6)
     : [];
 
+  const mealMeta = meal ? getRecipeMetadata(meal) : null;
+
   const handleToggleFavorite = () => {
     dispatch(toggleFavorite(meal));
     addToast(
@@ -119,21 +125,27 @@ const SurpriseMe = () => {
   return (
     <main className="surprise-page">
       {/* HEADER */}
-      <section className="surprise-header">
+      <motion.section
+        className="surprise-header"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+      >
         <p className="surprise-small-title">FEELING ADVENTUROUS?</p>
         <h1>🎲 Culinary Roulette</h1>
         <p>
-          Can't decide what to cook? Let CookFusion spin the wheel and pick an exciting mystery recipe for you!
+          Can&apos;t decide what to cook? Let CookFusion spin the wheel and pick an exciting mystery recipe for you!
         </p>
 
         {/* PREFERENCE FILTER */}
         <div className="surprise-filter-container">
-          <label>Filter by vibe:</label>
-          <div className="surprise-vibe-chips">
+          <span className="surprise-filter-label">Choose your mood or category:</span>
+          <div className="surprise-vibe-chips" role="group" aria-label="Meal preference filter">
             {SURPRISE_CATEGORIES.map((cat) => (
               <button
                 type="button"
                 key={cat}
+                aria-pressed={selectedPreference === cat}
                 className={`vibe-chip ${selectedPreference === cat ? "active" : ""}`}
                 onClick={() => setSelectedPreference(cat)}
               >
@@ -151,16 +163,17 @@ const SurpriseMe = () => {
           </div>
         </div>
 
-        <button
+        <motion.button
           type="button"
           className={`surprise-btn-primary ${isRolling ? "rolling" : ""}`}
           onClick={getRandomMeal}
           disabled={loading}
+          whileTap={{ scale: 0.97 }}
         >
-          <FaDice className={`dice-icon ${isRolling ? "spin-animation" : ""}`} />
-          <span>{loading ? "Spinning the Wheel..." : "🎲 Spin Mystery Recipe!"}</span>
-        </button>
-      </section>
+          <FaDice className={`dice-icon ${isRolling ? "spin-animation" : ""}`} aria-hidden="true" />
+          <span>{loading ? "Spinning the Wheel..." : "Spin Mystery Recipe!"}</span>
+        </motion.button>
+      </motion.section>
 
       {/* ERROR */}
       {error && (
@@ -171,102 +184,127 @@ const SurpriseMe = () => {
         />
       )}
 
-      {/* RESULT DISPLAY */}
-      {!loading && meal && (
-        <section className="surprise-result-card">
-          <div className="surprise-image-wrapper">
-            <img src={meal.strMealThumb} alt={meal.strMeal} />
-            <button
-              type="button"
-              className={`surprise-fav-overlay ${favorite ? "active" : ""}`}
-              onClick={handleToggleFavorite}
-              title={favorite ? "Remove from Favorites" : "Add to Favorites"}
-            >
-              {favorite ? <FaHeart /> : <FaRegHeart />}
-            </button>
-            <span className="surprise-category-pill">{meal.strCategory}</span>
-          </div>
-
-          <div className="surprise-content-details">
-            <span className="mystery-reveal-tag">🎉 TODAY'S CHEF RECOMMENDATION</span>
-            <h2>{meal.strMeal}</h2>
-
-            <div className="surprise-meta-badges">
-              {meal.strArea && (
-                <span className="meta-badge">
-                  <FaGlobeAmericas /> {meal.strArea} Cuisine
-                </span>
-              )}
-              {meal.strCategory && (
-                <span className="meta-badge">
-                  <FaUtensils /> {meal.strCategory}
-                </span>
-              )}
-              <span className="meta-badge highlight">
-                <FaFire /> High Flavor
-              </span>
+      {/* RESULT OR INITIAL STATE */}
+      <AnimatePresence mode="wait">
+        {!loading && meal ? (
+          <motion.section
+            key={meal.idMeal}
+            className="surprise-result-card"
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+          >
+            <div className="surprise-image-wrapper">
+              <img src={meal.strMealThumb} alt={meal.strMeal} />
+              <motion.button
+                type="button"
+                className={`surprise-fav-overlay ${favorite ? "active" : ""}`}
+                whileTap={{ scale: 0.9 }}
+                onClick={handleToggleFavorite}
+                title={favorite ? "Remove from Favorites" : "Add to Favorites"}
+                aria-label={favorite ? `Remove ${meal.strMeal} from Favorites` : `Add ${meal.strMeal} to Favorites`}
+                aria-pressed={favorite}
+              >
+                {favorite ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
+              </motion.button>
+              <span className="surprise-category-pill">{meal.strCategory}</span>
             </div>
 
-            {/* KEY INGREDIENTS PREVIEW */}
-            <div className="key-ingredients-preview">
-              <span className="preview-label">Key Ingredients:</span>
-              <div className="ingredients-pill-list">
-                {keyIngredients.map((ing, i) => (
-                  <span key={i} className="ing-mini-pill">
-                    {ing}
+            <div className="surprise-content-details">
+              <span className="mystery-reveal-tag">🎉 TODAY&apos;S CHEF RECOMMENDATION</span>
+              <h2>{meal.strMeal}</h2>
+
+              <div className="surprise-meta-badges">
+                {meal.strArea && (
+                  <span className="meta-badge">
+                    <FaGlobeAmericas aria-hidden="true" /> {meal.strArea} Cuisine
                   </span>
-                ))}
-                {keyIngredients.length >= 6 && (
-                  <span className="ing-mini-pill more">+ more</span>
+                )}
+                {meal.strCategory && (
+                  <span className="meta-badge">
+                    <FaUtensils aria-hidden="true" /> {meal.strCategory}
+                  </span>
+                )}
+                {mealMeta && (
+                  <>
+                    <span className="meta-badge">
+                      <FaClock aria-hidden="true" /> {mealMeta.prepTime} mins
+                    </span>
+                    <span className="meta-badge highlight">
+                      <FaFire aria-hidden="true" /> {mealMeta.calories} kcal
+                    </span>
+                  </>
                 )}
               </div>
-            </div>
 
-            {/* ACTION BUTTONS */}
-            <div className="surprise-actions-row">
-              <Link
-                to={`/recipe/${meal.idMeal}`}
-                className="btn-cook-now"
-              >
-                Cook This Recipe &rarr;
-              </Link>
-              <button
-                type="button"
-                className="btn-surprise-plan"
-                onClick={() => setShowPlanModal(true)}
-              >
-                <FaCalendarPlus /> Add to Planner
-              </button>
-              <button
-                type="button"
-                className="btn-spin-again"
-                onClick={getRandomMeal}
-              >
-                <FaRedoAlt /> Spin Again
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
+              {/* KEY INGREDIENTS PREVIEW */}
+              <div className="key-ingredients-preview">
+                <span className="preview-label">Key Ingredients:</span>
+                <div className="ingredients-pill-list">
+                  {keyIngredients.map((ing, i) => (
+                    <span key={i} className="ing-mini-pill">
+                      {ing}
+                    </span>
+                  ))}
+                  {keyIngredients.length >= 6 && (
+                    <span className="ing-mini-pill more">+ more</span>
+                  )}
+                </div>
+              </div>
 
-      {/* INITIAL STATE */}
-      {!loading && !meal && !error && (
-        <div className="surprise-intro-box">
-          <div className="surprise-intro-emoji">🍳</div>
-          <h3>Ready for a culinary adventure?</h3>
-          <p>
-            Choose your category filter above and hit <strong>"Spin Mystery Recipe"</strong> to discover something sensational!
-          </p>
-        </div>
-      )}
+              {/* ACTION BUTTONS */}
+              <div className="surprise-actions-row">
+                <Link
+                  to={`/recipe/${meal.idMeal}`}
+                  className="btn-cook-now"
+                >
+                  Cook This Recipe &rarr;
+                </Link>
+                <button
+                  type="button"
+                  className="btn-surprise-plan"
+                  onClick={() => setShowPlanModal(true)}
+                >
+                  <FaCalendarPlus aria-hidden="true" /> Add to Planner
+                </button>
+                <button
+                  type="button"
+                  className="btn-spin-again"
+                  onClick={getRandomMeal}
+                >
+                  <FaRedoAlt aria-hidden="true" /> Spin Again
+                </button>
+              </div>
+            </div>
+          </motion.section>
+        ) : !loading && !meal && !error ? (
+          <motion.div
+            key="surprise-intro"
+            className="surprise-intro-box"
+            variants={panelFadeVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <div className="surprise-intro-emoji" aria-hidden="true">🍳</div>
+            <h3>Ready for a culinary adventure?</h3>
+            <p>
+              Choose your category filter above and hit <strong>&ldquo;Spin Mystery Recipe!&rdquo;</strong> to discover something sensational!
+            </p>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* PLANNER MODAL */}
-      {showPlanModal && meal && (
-        <PlannerModal
-          recipe={meal}
-          onClose={() => setShowPlanModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showPlanModal && meal && (
+          <PlannerModal
+            recipe={meal}
+            onClose={() => setShowPlanModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 };

@@ -1,12 +1,13 @@
-import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { AnimatePresence, motion } from "framer-motion";
+import { EASE_OUT } from "../utils/motionVariants";
 import {
   cacheRecipe,
   selectIsFavorite,
   toggleFavorite,
 } from "../store/favoritesSlice";
-import { usePlanner } from "../context/PlannerContext";
 import { useToast } from "../context/ToastContext";
 import {
   filterMealsByCategory,
@@ -14,7 +15,12 @@ import {
   isCompleteMealDetail,
   lookupMeal,
 } from "../api/mealDb";
+import { formatIngredientMeasure } from "../utils/unitScaling";
+import { getRecipeMetadata } from "../utils/recipeMeta";
+import { formatCountdown } from "../utils/timerParser";
 import PlannerModal from "../components/PlannerModal";
+import CookingModeModal from "../components/CookingModeModal";
+import StepInstructionText from "../components/StepInstructionText";
 import RecipeCard from "../components/Recipecard";
 import LoadingStatus from "../components/LoadingStatus";
 import RequestError from "../components/RequestError";
@@ -31,8 +37,9 @@ import {
   FaUtensils,
   FaCheck,
   FaArrowLeft,
-  FaHourglassHalf,
   FaStopwatch,
+  FaFire,
+  FaBalanceScale,
 } from "react-icons/fa";
 import "../styles/details.css";
 
@@ -54,15 +61,17 @@ const RecipeDetails = () => {
   const requestTokenRef = useRef(0);
 
   // Interactive Features
-  const [servings, setServings] = useState(4); // Default 4 servings
+  const [scaleFactor, setScaleFactor] = useState(1); // 1x, 2x, 4x
   const baseServings = 4;
+  const servings = baseServings * scaleFactor;
+  const [unitSystem, setUnitSystem] = useState("metric"); // 'metric' | 'imperial'
+  const [showCookingMode, setShowCookingMode] = useState(false);
   const [checkedIngredients, setCheckedIngredients] = useState({});
   const [activeStep, setActiveStep] = useState(null);
 
   // Cooking Timer state
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
-  const [timerInputMinutes, setTimerInputMinutes] = useState(15);
 
   const fetchRelated = useCallback(async (category, currentId, requestToken) => {
     setRelatedLoading(true);
@@ -155,28 +164,28 @@ const RecipeDetails = () => {
 
   // Timer countdown effect
   useEffect(() => {
-    let interval = null;
-    if (isTimerRunning && timerSeconds > 0) {
-      interval = setInterval(() => {
-        setTimerSeconds((sec) => {
-          if (sec <= 1) {
-            setIsTimerRunning(false);
-            addToast("⏰ Cooking Timer Finished!", "success");
-            return 0;
-          }
-          return sec - 1;
-        });
-      }, 1000);
-    } else if (timerSeconds === 0) {
-      setIsTimerRunning(false);
-    }
+    if (!isTimerRunning) return undefined;
+    const interval = setInterval(() => {
+      setTimerSeconds((sec) => {
+        if (sec <= 1) {
+          setIsTimerRunning(false);
+          addToast("⏰ Cooking Timer Finished!", "success");
+          return 0;
+        }
+        return sec - 1;
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, [isTimerRunning, timerSeconds, addToast]);
+  }, [isTimerRunning, addToast]);
+
+  const startTimerSeconds = (seconds, label) => {
+    setTimerSeconds(seconds);
+    setIsTimerRunning(true);
+    addToast(`Timer set for ${label} ⏱️`, "info");
+  };
 
   const startTimer = (minutes) => {
-    setTimerSeconds(minutes * 60);
-    setIsTimerRunning(true);
-    addToast(`Timer set for ${minutes} minutes ⏱️`, "info");
+    startTimerSeconds(minutes * 60, `${minutes} minutes`);
   };
 
   const toggleTimerPause = () => {
@@ -188,30 +197,7 @@ const RecipeDetails = () => {
     setTimerSeconds(0);
   };
 
-  const formatTimer = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-  };
-
-  // Helper to scale ingredient measures
-  const scaleMeasure = (measure, multiplier) => {
-    if (!measure || !measure.trim()) return "";
-    if (multiplier === 1) return measure.trim();
-
-    // Try to find numbers and fractions (e.g. "2 cups", "1/2 tsp", "1.5 kg", "2-3 tbsp")
-    return measure.replace(/(\d+\/\d+|\d+\.\d+|\d+)/g, (match) => {
-      if (match.includes("/")) {
-        const [num, den] = match.split("/").map(Number);
-        if (den) {
-          const val = (num / den) * multiplier;
-          return Number(val.toFixed(2));
-        }
-      }
-      const val = parseFloat(match) * multiplier;
-      return Number(val.toFixed(2));
-    });
-  };
+  const recipeMeta = useMemo(() => getRecipeMetadata(recipe), [recipe]);
 
   // Extract ingredients
   const rawIngredients = useMemo(() => {
@@ -231,15 +217,14 @@ const RecipeDetails = () => {
     return list;
   }, [recipe]);
 
-  // Multiplied ingredients
-  const multiplier = servings / baseServings;
+  // Scaled & unit-converted ingredients
   const ingredients = useMemo(() => {
     return rawIngredients.map((item) => ({
       ...item,
-      scaledMeasure: scaleMeasure(item.measure, multiplier),
+      scaledMeasure: formatIngredientMeasure(item.measure, scaleFactor, unitSystem),
       imageUrl: getIngredientImageUrl(item.ingredient),
     }));
-  }, [rawIngredients, multiplier]);
+  }, [rawIngredients, scaleFactor, unitSystem]);
 
   // Extract steps
   const steps = useMemo(() => {
@@ -372,18 +357,25 @@ const RecipeDetails = () => {
       {/* =========================
           HERO SECTION
       ========================= */}
-      <section className="recipe-details-hero">
+      <motion.section
+        className="recipe-details-hero"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+      >
         <div className="recipe-details-image">
           <img src={recipe.strMealThumb} alt={recipe.strMeal} />
-          <button
+          <motion.button
             type="button"
             className={`details-favorite ${favorite ? "active" : ""}`}
             onClick={handleToggleFavorite}
+            whileTap={{ scale: 0.9 }}
             title={favorite ? "Remove from Favorites" : "Add to Favorites"}
-            aria-label="Toggle Favorite"
+            aria-label={favorite ? "Remove from Favorites" : "Add to Favorites"}
+            aria-pressed={favorite}
           >
-            {favorite ? <FaHeart /> : <FaRegHeart />}
-          </button>
+            {favorite ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
+          </motion.button>
         </div>
 
         <div className="recipe-details-info">
@@ -394,6 +386,11 @@ const RecipeDetails = () => {
             {recipe.strArea && (
               <span className="details-cuisine-badge">🌍 {recipe.strArea} Cuisine</span>
             )}
+            <span
+              className={`card-difficulty-pill difficulty-${recipeMeta.difficulty.toLowerCase()}`}
+            >
+              {recipeMeta.difficulty}
+            </span>
           </div>
 
           <h1>{recipe.strMeal}</h1>
@@ -421,20 +418,34 @@ const RecipeDetails = () => {
               <FaClock className="meta-icon" />
               <div>
                 <span className="meta-label">Prep & Cook</span>
-                <strong>~35-45 mins</strong>
+                <strong>~{recipeMeta.prepTime} mins</strong>
+              </div>
+            </div>
+            <div className="meta-card">
+              <FaFire className="meta-icon" />
+              <div>
+                <span className="meta-label">Est. Calories</span>
+                <strong>{recipeMeta.calories} kcal / srv</strong>
               </div>
             </div>
             <div className="meta-card">
               <FaUsers className="meta-icon" />
               <div>
                 <span className="meta-label">Servings</span>
-                <strong>{servings} Servings</strong>
+                <strong>{servings} Servings ({scaleFactor}x)</strong>
               </div>
             </div>
           </div>
 
           {/* ACTION BUTTONS */}
           <div className="details-primary-actions">
+            <button
+              type="button"
+              className="btn-start-cooking-mode"
+              onClick={() => setShowCookingMode(true)}
+            >
+              <FaPlay /> Start Cooking Mode
+            </button>
             <button
               type="button"
               className="btn-plan-recipe"
@@ -451,28 +462,51 @@ const RecipeDetails = () => {
             </button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* =========================
           COOKING COMPANION TOOLS
       ========================= */}
       <section className="cooking-companion-bar">
-        {/* SERVINGS SCALER */}
+        {/* SERVINGS SCALER (1x, 2x, 4x) */}
         <div className="servings-scaler-box">
           <span className="scaler-title">
-            <FaUsers /> Adjust Servings:
+            <FaUsers /> Scale Batch:
           </span>
-          <div className="servings-buttons">
-            {[1, 2, 4, 6, 8].map((s) => (
+          <div className="servings-buttons" role="group" aria-label="Serving size multiplier">
+            {[1, 2, 4].map((factor) => (
               <button
-                key={s}
+                key={factor}
                 type="button"
-                className={`serving-pill ${servings === s ? "active" : ""}`}
-                onClick={() => setServings(s)}
+                className={`serving-pill ${scaleFactor === factor ? "active" : ""}`}
+                onClick={() => setScaleFactor(factor)}
               >
-                {s} {s === 1 ? "Person" : "People"}
+                {factor}x ({baseServings * factor} srv)
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* UNIT SYSTEM TOGGLE (METRIC / IMPERIAL) */}
+        <div className="unit-toggle-box">
+          <span className="scaler-title">
+            <FaBalanceScale /> Units:
+          </span>
+          <div className="unit-segmented-toggle" role="group" aria-label="Measurement unit system">
+            <button
+              type="button"
+              className={`unit-pill ${unitSystem === "metric" ? "active" : ""}`}
+              onClick={() => setUnitSystem("metric")}
+            >
+              Metric (g / ml)
+            </button>
+            <button
+              type="button"
+              className={`unit-pill ${unitSystem === "imperial" ? "active" : ""}`}
+              onClick={() => setUnitSystem("imperial")}
+            >
+              Imperial (oz / cup)
+            </button>
           </div>
         </div>
 
@@ -484,7 +518,7 @@ const RecipeDetails = () => {
           <div className="timer-controls">
             {timerSeconds > 0 ? (
               <div className="active-timer-display">
-                <span className="timer-clock">{formatTimer(timerSeconds)}</span>
+                <span className="timer-clock">{formatCountdown(timerSeconds)}</span>
                 <button
                   type="button"
                   className="timer-btn-action"
@@ -521,7 +555,12 @@ const RecipeDetails = () => {
       {/* =========================
           MAIN RECIPE CONTENT (INGREDIENTS & INSTRUCTIONS)
       ========================= */}
-      <section className="recipe-details-content">
+      <motion.section
+        className="recipe-details-content"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.06, ease: EASE_OUT }}
+      >
         {/* INGREDIENTS SECTION */}
         <div className="ingredients-section">
           <div className="section-header-row">
@@ -547,15 +586,17 @@ const RecipeDetails = () => {
             {ingredients.map((item) => {
               const isChecked = !!checkedIngredients[item.id];
               return (
-                <div
+                <button
+                  type="button"
                   key={item.id}
+                  aria-pressed={isChecked}
                   className={`ingredient-card ${isChecked ? "checked" : ""}`}
                   onClick={() => toggleIngredientCheck(item.id)}
                 >
                   <div className="ingredient-thumb">
                     <img
                       src={item.imageUrl}
-                      alt={item.ingredient}
+                      alt=""
                       loading="lazy"
                       onError={(e) => {
                         e.target.style.display = "none";
@@ -568,10 +609,10 @@ const RecipeDetails = () => {
                       {item.scaledMeasure || item.measure || "To taste"}
                     </span>
                   </div>
-                  <div className="ingredient-check-indicator">
+                  <div className="ingredient-check-indicator" aria-hidden="true">
                     {isChecked ? <FaCheck /> : <span className="circle-check" />}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -579,17 +620,39 @@ const RecipeDetails = () => {
 
         {/* INSTRUCTIONS SECTION */}
         <div className="instructions-section">
-          <h2>Cooking Instructions</h2>
+          <div className="section-header-row">
+            <h2>Cooking Instructions</h2>
+            <button
+              type="button"
+              className="cooking-mode-inline-trigger"
+              onClick={() => setShowCookingMode(true)}
+            >
+              <FaPlay aria-hidden="true" /> Full-Screen Cooking Mode
+            </button>
+          </div>
           <div className="instructions-list">
             {steps.map((step, idx) => (
               <div
                 key={idx}
+                role="button"
+                tabIndex={0}
+                aria-pressed={activeStep === idx}
                 className={`step-card ${activeStep === idx ? "active" : ""}`}
                 onClick={() => setActiveStep(activeStep === idx ? null : idx)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setActiveStep(activeStep === idx ? null : idx);
+                  }
+                }}
               >
                 <div className="step-number">{idx + 1}</div>
                 <div className="step-body">
-                  <p>{step}</p>
+                  <StepInstructionText
+                    text={step}
+                    onStartTimer={startTimerSeconds}
+                  />
                 </div>
               </div>
             ))}
@@ -621,7 +684,7 @@ const RecipeDetails = () => {
             </a>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* =========================
           RELATED RECIPES CAROUSEL
@@ -646,8 +709,8 @@ const RecipeDetails = () => {
             />
           ) : (
             <div className="related-grid">
-              {relatedRecipes.map((rel) => (
-                <RecipeCard key={rel.idMeal} recipe={rel} />
+              {relatedRecipes.map((rel, idx) => (
+                <RecipeCard key={rel.idMeal} recipe={rel} index={idx} />
               ))}
             </div>
           )}
@@ -655,12 +718,28 @@ const RecipeDetails = () => {
       )}
 
       {/* PLANNER MODAL */}
-      {showPlanModal && (
-        <PlannerModal
-          recipe={recipe}
-          onClose={() => setShowPlanModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showPlanModal && (
+          <PlannerModal
+            recipe={recipe}
+            onClose={() => setShowPlanModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* DISTRACTION-FREE COOKING MODE */}
+      <AnimatePresence>
+        {showCookingMode && (
+          <CookingModeModal
+            recipe={recipe}
+            steps={steps}
+            ingredients={ingredients}
+            scaleFactor={scaleFactor}
+            unitSystem={unitSystem}
+            onClose={() => setShowCookingMode(false)}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 };

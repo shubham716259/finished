@@ -1,7 +1,5 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { GiKnifeFork } from "react-icons/gi";
-import { FaHeart, FaCalendarAlt, FaShoppingCart, FaDice, FaUtensils } from "react-icons/fa";
 
 const Footer = () => {
   return (
@@ -9,7 +7,7 @@ const Footer = () => {
       <div className="footer-container">
         <div className="footer-brand">
           <Link to="/" className="footer-logo">
-            <GiKnifeFork />
+            <GiKnifeFork aria-hidden="true" />
             <span>CookFusion</span>
           </Link>
           <p className="footer-tagline">
@@ -31,7 +29,7 @@ const Footer = () => {
           <ul>
             <li><Link to="/planner">Weekly Meal Planner</Link></li>
             <li><Link to="/shopping">Shopping List</Link></li>
-            <li><Link to="/about">About & Tips</Link></li>
+            <li><Link to="/about">About &amp; Tips</Link></li>
           </ul>
         </div>
 

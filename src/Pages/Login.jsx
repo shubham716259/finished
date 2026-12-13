@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { FaCheckCircle, FaSignOutAlt, FaUtensils, FaCalendarAlt } from "react-icons/fa";
+import { modalPanelVariants, panelFadeVariants } from "../utils/motionVariants";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import FormField from "../components/FormField";
 import "../styles/login.css";
@@ -80,7 +82,12 @@ const Login = () => {
   if (isLoggedIn) {
     return (
       <div className="login-page">
-        <div className="login-container already-logged-card">
+        <motion.div
+          className="login-container already-logged-card"
+          variants={modalPanelVariants}
+          initial="hidden"
+          animate="visible"
+        >
           <button
             type="button"
             className="close-btn"
@@ -108,7 +115,20 @@ const Login = () => {
             </p>
           </div>
 
-          {message && <p className={`login-message ${messageType}`}>{message}</p>}
+          <AnimatePresence>
+            {message && (
+              <motion.p
+                className={`login-message ${messageType}`}
+                role={messageType === "error" ? "alert" : "status"}
+                variants={panelFadeVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+              >
+                {message}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <div className="logged-actions-container">
             <button
@@ -138,14 +158,19 @@ const Login = () => {
               Log Out of Account
             </button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
 
   return (
     <div className="login-page">
-      <div className="login-container">
+      <motion.div
+        className="login-container"
+        variants={modalPanelVariants}
+        initial="hidden"
+        animate="visible"
+      >
         {/* Close */}
         <button
           type="button"
@@ -194,6 +219,7 @@ const Login = () => {
             id="login-password"
             label="Password"
             type="password"
+            showPasswordToggle
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
@@ -225,14 +251,27 @@ const Login = () => {
         </form>
 
         {/* Message */}
-        {message && <p className={`login-message ${messageType}`}>{message}</p>}
+        <AnimatePresence>
+          {message && (
+            <motion.p
+              className={`login-message ${messageType}`}
+              role={messageType === "error" ? "alert" : "status"}
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              {message}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         {/* Signup */}
         <p className="signup-text">
           Don't have an account?
           <Link to="/signup">Sign Up</Link>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };

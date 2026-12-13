@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { AnimatePresence, motion } from "framer-motion";
 import { usePlanner, DAYS_OF_WEEK, MEAL_SLOTS } from "../context/PlannerContext";
+import { modalBackdropVariants, modalPanelVariants } from "../utils/motionVariants";
 import { useToast } from "../context/ToastContext";
 import {
   isCompleteMealDetail,
   lookupMeal,
   searchMealsByName,
 } from "../api/mealDb";
+import { getRecipeMetadata } from "../utils/recipeMeta";
 import LoadingStatus from "../components/LoadingStatus";
+import NutritionSummaryBar from "../components/NutritionSummaryBar";
 import {
   cacheRecipe,
   selectCachedRecipes,
@@ -22,8 +26,6 @@ import {
   FaShoppingCart,
   FaSearch,
   FaHeart,
-  FaUtensils,
-  FaClock,
 } from "react-icons/fa";
 import EmptyState from "../components/EmptyState";
 import RequestError from "../components/RequestError";
@@ -34,6 +36,12 @@ const EMPTY_DAY_MEALS = {
   Lunch: null,
   Dinner: null,
 };
+
+const WEEK_FILTERS = [
+  { id: "ALL", label: "Full Week (7 Days)" },
+  { id: "WEEKDAYS", label: "Weekdays (Mon–Fri)" },
+  { id: "WEEKEND", label: "Weekend (Sat–Sun)" },
+];
 
 const MealPlanner = () => {
   const {
@@ -53,6 +61,16 @@ const MealPlanner = () => {
 
   // Selector Modal state: { day, slot }
   const [activeSlotTarget, setActiveSlotTarget] = useState(null);
+  const [dayViewScope, setDayViewScope] = useState("ALL"); // 'ALL' | 'WEEKDAYS' | 'WEEKEND' | specific day name
+
+  useEffect(() => {
+    if (!activeSlotTarget) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setActiveSlotTarget(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeSlotTarget]);
   const [modalTab, setModalTab] = useState("favorites"); // 'favorites' | 'search'
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -183,6 +201,15 @@ const MealPlanner = () => {
     )
   ).size;
 
+  const visibleDays =
+    dayViewScope === "ALL"
+      ? DAYS_OF_WEEK
+      : dayViewScope === "WEEKDAYS"
+      ? DAYS_OF_WEEK.slice(0, 5)
+      : dayViewScope === "WEEKEND"
+      ? DAYS_OF_WEEK.slice(5)
+      : DAYS_OF_WEEK.filter((d) => d === dayViewScope);
+
   return (
     <main className="planner-page">
       {/* =========================
@@ -242,6 +269,13 @@ const MealPlanner = () => {
         </div>
       </section>
 
+      {/* LIVE DAILY & WEEKLY NUTRITION SUMMARY BAR */}
+      <NutritionSummaryBar
+        planner={planner}
+        daysOfWeek={DAYS_OF_WEEK}
+        mealSlots={MEAL_SLOTS}
+      />
+
       {totalPlannedCount === 0 && (
         <EmptyState
           className="planner-empty-state"
@@ -252,124 +286,230 @@ const MealPlanner = () => {
       )}
 
       {/* =========================
+          WEEK VIEW FILTER BAR
+      ========================= */}
+      <div className="planner-day-filter-bar" role="tablist" aria-label="Filter visible planner days">
+        <div className="day-filter-group">
+          {WEEK_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={dayViewScope === f.id}
+              className={`day-filter-pill ${dayViewScope === f.id ? "active" : ""}`}
+              onClick={() => setDayViewScope(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="day-filter-group quick-days">
+          {DAYS_OF_WEEK.map((day) => {
+            const count = MEAL_SLOTS.filter((slot) => !!planner[day]?.[slot]).length;
+            return (
+              <button
+                key={day}
+                type="button"
+                role="tab"
+                aria-selected={dayViewScope === day}
+                className={`day-filter-pill compact ${dayViewScope === day ? "active" : ""}`}
+                onClick={() =>
+                  setDayViewScope((prev) => (prev === day ? "ALL" : day))
+                }
+                title={`Focus on ${day}`}
+              >
+                <span>{day.slice(0, 3)}</span>
+                {count > 0 && <span className="day-pill-dot">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* =========================
           WEEKLY PLANNER GRID
       ========================= */}
-      <section className="weekly-planner-grid">
-        {DAYS_OF_WEEK.map((day) => {
-          const dayMeals = planner[day] || EMPTY_DAY_MEALS;
-          const hasAnyMeal = MEAL_SLOTS.some((slot) => !!dayMeals[slot]);
+      <AnimatePresence mode="wait">
+        <motion.section
+          key={dayViewScope}
+          className={`weekly-planner-grid ${
+            visibleDays.length <= 2 ? "compact-scope" : ""
+          }`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {visibleDays.map((day) => {
+            const dayMeals = planner[day] || EMPTY_DAY_MEALS;
+            const dayMealCount = MEAL_SLOTS.filter((slot) => !!dayMeals[slot]).length;
+            const hasAnyMeal = dayMealCount > 0;
+            const dayCalories = MEAL_SLOTS.reduce((sum, slot) => {
+              const m = dayMeals[slot];
+              return m ? sum + getRecipeMetadata(m).calories : sum;
+            }, 0);
 
-          return (
-            <div className="planner-day-column" key={day}>
-              <div className="day-column-header">
-                <h3>{day}</h3>
-                {hasAnyMeal && (
-                  <button
-                    type="button"
-                    className="clear-day-btn"
-                    onClick={() => clearDay(day)}
-                    title={`Clear all meals for ${day}`}
-                  >
-                    <FaTrash />
-                  </button>
-                )}
-              </div>
-
-              <div className="day-slots-container">
-                {MEAL_SLOTS.map((slot) => {
-                  const meal = dayMeals[slot];
-
-                  return (
-                    <div
-                      key={slot}
-                      className={`meal-slot-box ${meal ? "has-meal" : "empty"}`}
-                    >
-                      <div className="slot-header">
-                        <span className="slot-badge">
-                          {slot === "Breakfast" && "🍳 "}
-                          {slot === "Lunch" && "🥗 "}
-                          {slot === "Dinner" && "🍲 "}
-                          {slot}
-                        </span>
-
-                        {meal && (
-                          <button
-                            type="button"
-                            className="remove-slot-btn"
-                            onClick={() => removeMeal(day, slot)}
-                            title="Remove meal"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-
-                      {meal ? (
-                        <div className="slot-meal-content">
-                          <img
-                            src={meal.strMealThumb}
-                            alt={meal.strMeal}
-                            loading="lazy"
-                          />
-                          <div className="slot-meal-info">
-                            <h4>{meal.strMeal}</h4>
-                            <span className="slot-meal-category">
-                              {meal.strCategory || "Recipe"}
-                            </span>
-                            <div className="slot-footer-links">
-                              <Link
-                                to={`/recipe/${meal.idMeal}`}
-                                className="slot-view-btn"
-                              >
-                                View Recipe
-                              </Link>
-                              <button
-                                type="button"
-                                className="slot-change-btn"
-                                onClick={() => setActiveSlotTarget({ day, slot })}
-                              >
-                                Swap
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="add-slot-meal-btn"
-                          onClick={() => setActiveSlotTarget({ day, slot })}
-                        >
-                          <FaPlus /> Add {slot}
-                        </button>
+            return (
+              <div className="planner-day-column" key={day}>
+                <div className="day-column-header">
+                  <div>
+                    <h3>{day}</h3>
+                    <div className="day-meta-chips">
+                      <span className="day-count-chip">
+                        {dayMealCount}/3 meals
+                      </span>
+                      {dayCalories > 0 && (
+                        <span className="day-kcal-chip">{dayCalories} kcal</span>
                       )}
                     </div>
-                  );
-                })}
+                  </div>
+                  {hasAnyMeal && (
+                    <button
+                      type="button"
+                      className="clear-day-btn"
+                      onClick={() => clearDay(day)}
+                      title={`Clear all meals for ${day}`}
+                      aria-label={`Clear all meals for ${day}`}
+                    >
+                      <FaTrash aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="day-slots-container">
+                  {MEAL_SLOTS.map((slot) => {
+                    const meal = dayMeals[slot];
+
+                    return (
+                      <div
+                        key={slot}
+                        className={`meal-slot-box ${meal ? "has-meal" : "empty"}`}
+                      >
+                        <div className="slot-header">
+                          <span className="slot-badge">
+                            {slot === "Breakfast" && "🍳 "}
+                            {slot === "Lunch" && "🥗 "}
+                            {slot === "Dinner" && "🍲 "}
+                            {slot}
+                          </span>
+
+                          {meal && (
+                            <motion.button
+                              type="button"
+                              className="remove-slot-btn"
+                              whileTap={{ scale: 0.88 }}
+                              onClick={() => removeMeal(day, slot)}
+                              title={`Remove ${slot} meal`}
+                              aria-label={`Remove ${meal.strMeal} from ${day} ${slot}`}
+                            >
+                              ×
+                            </motion.button>
+                          )}
+                        </div>
+
+                        <AnimatePresence mode="wait">
+                          {meal ? (
+                            <motion.div
+                              key={meal.idMeal}
+                              className="slot-meal-content"
+                              initial={{ opacity: 0, scale: 0.97 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.96 }}
+                              transition={{ duration: 0.18 }}
+                            >
+                              <Link
+                                to={`/recipe/${meal.idMeal}`}
+                                className="slot-meal-thumb-link"
+                                aria-label={`View ${meal.strMeal}`}
+                              >
+                                <img
+                                  src={meal.strMealThumb}
+                                  alt={meal.strMeal}
+                                  loading="lazy"
+                                />
+                              </Link>
+                              <div className="slot-meal-info">
+                                <h4 title={meal.strMeal}>{meal.strMeal}</h4>
+                                <span className="slot-meal-category">
+                                  {meal.strCategory || "Recipe"} •{" "}
+                                  {getRecipeMetadata(meal).calories} kcal
+                                </span>
+                                <div className="slot-footer-links">
+                                  <Link
+                                    to={`/recipe/${meal.idMeal}`}
+                                    className="slot-view-btn"
+                                  >
+                                    View
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    className="slot-change-btn"
+                                    onClick={() => setActiveSlotTarget({ day, slot })}
+                                  >
+                                    Swap
+                                  </button>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ) : (
+                            <motion.button
+                              key="empty-slot"
+                              type="button"
+                              className="add-slot-meal-btn"
+                              whileTap={{ scale: 0.98 }}
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.15 }}
+                              onClick={() => setActiveSlotTarget({ day, slot })}
+                            >
+                              <FaPlus aria-hidden="true" /> Add {slot}
+                            </motion.button>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </section>
+            );
+          })}
+        </motion.section>
+      </AnimatePresence>
 
       {/* =========================
           RECIPE SELECTOR MODAL
       ========================= */}
-      {activeSlotTarget && (
-        <div
-          className="planner-modal-overlay"
-          onClick={() => setActiveSlotTarget(null)}
-        >
-          <div
-            className="planner-modal recipe-picker-modal"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {activeSlotTarget && (
+          <motion.div
+            className="planner-modal-overlay"
+            onClick={() => setActiveSlotTarget(null)}
+            variants={modalBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
           >
-            <button
-              type="button"
-              className="planner-close"
-              onClick={() => setActiveSlotTarget(null)}
+            <motion.div
+              className="planner-modal recipe-picker-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Choose recipe for ${activeSlotTarget.day} ${activeSlotTarget.slot}`}
+              onClick={(e) => e.stopPropagation()}
+              variants={modalPanelVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
             >
-              ×
-            </button>
+              <button
+                type="button"
+                className="planner-close"
+                aria-label="Close modal"
+                onClick={() => setActiveSlotTarget(null)}
+              >
+                ×
+              </button>
 
             <h2>
               Choose Recipe for {activeSlotTarget.day} {activeSlotTarget.slot}
@@ -535,9 +675,10 @@ const MealPlanner = () => {
                 )}
               </div>
             )}
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 };

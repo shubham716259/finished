@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import RecipeCard from "../components/Recipecard";
+import FridgeMatcher from "../components/FridgeMatcher";
 import LoadingStatus from "../components/LoadingStatus";
 import RequestError from "../components/RequestError";
 import SearchInput from "../components/SearchInput";
@@ -10,7 +13,9 @@ import {
   filterMealsByIngredient,
   searchMealsByName,
 } from "../api/mealDb";
-import { FaSearch, FaFilter, FaGlobeAmericas, FaUtensils, FaPepperHot, FaLayerGroup, FaRedoAlt } from "react-icons/fa";
+import { getRecipeMetadata } from "../utils/recipeMeta";
+import { panelFadeVariants } from "../utils/motionVariants";
+import { FaSearch, FaFilter, FaGlobeAmericas, FaUtensils, FaPepperHot, FaLayerGroup, FaRedoAlt, FaSnowflake } from "react-icons/fa";
 import "../styles/recipe.css";
 
 const CATEGORIES = [
@@ -81,18 +86,22 @@ const POPULAR_INGREDIENTS = [
 ];
 
 const Recipes = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuickFilter = searchParams.get("quickFilter") || "";
+
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchValidation, setSearchValidation] = useState("");
   const [retryAction, setRetryAction] = useState(null);
 
-  // Search modes: 'name' | 'ingredient' | 'cuisine' | 'category'
+  // Search modes: 'name' | 'ingredient' | 'cuisine' | 'category' | 'fridge'
   const [searchMode, setSearchMode] = useState("name");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedCuisine, setSelectedCuisine] = useState("All");
   const [selectedIngredient, setSelectedIngredient] = useState("");
+  const [activeQuickFilter, setActiveQuickFilter] = useState(initialQuickFilter);
   const [sortBy, setSortBy] = useState("featured");
 
   // Pagination state
@@ -143,12 +152,74 @@ const Recipes = () => {
   }, []);
 
   useEffect(() => {
-    const timeoutId = setTimeout(loadInitialRecipes, 0);
+    const qf = searchParams.get("quickFilter") || "";
+
+    const runInitialLoad = async () => {
+      setActiveQuickFilter(qf);
+      if (qf === "indian") {
+        await handleCuisineSelect("Indian");
+        return;
+      }
+      if (qf === "italian") {
+        await handleCuisineSelect("Italian");
+        return;
+      }
+      if (qf === "vegetarian") {
+        await handleCategorySelect("Vegetarian");
+        return;
+      }
+      if (qf === "desserts") {
+        await handleCategorySelect("Dessert");
+        return;
+      }
+      if (qf === "quick" || qf === "high-protein") {
+        const requestId = ++requestIdRef.current;
+        setLoading(true);
+        setError("");
+        try {
+          const cats =
+            qf === "high-protein"
+              ? ["Chicken", "Beef", "Seafood", "Lamb"]
+              : ["Breakfast", "Pasta", "Seafood", "Vegetarian", "Starter"];
+          const responses = await Promise.all(
+            cats.map((cat) =>
+              filterMealsByCategory(cat).then((d) =>
+                (d.meals || []).map((m) => ({ strCategory: cat, ...m }))
+              )
+            )
+          );
+          if (requestId !== requestIdRef.current) return;
+          const all = responses.flat();
+          const unique = Array.from(
+            new Map(all.map((m) => [m.idMeal, m])).values()
+          );
+          const filtered = unique.filter((meal) => {
+            const meta = getRecipeMetadata(meal);
+            return qf === "quick" ? meta.isQuick : meta.isHighProtein;
+          });
+          setRecipes(filtered);
+        } catch (err) {
+          if (requestId !== requestIdRef.current) return;
+          console.error(err);
+          setError("Couldn't load filtered recipes. Check your connection and try again.");
+        } finally {
+          if (requestId === requestIdRef.current) {
+            setLoading(false);
+          }
+        }
+        return;
+      }
+
+      loadInitialRecipes();
+    };
+
+    const timeoutId = setTimeout(runInitialLoad, 0);
     return () => {
       clearTimeout(timeoutId);
       requestIdRef.current += 1;
     };
-  }, [loadInitialRecipes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, loadInitialRecipes]);
 
   // Handle Search submit
   async function handleSearch(e) {
@@ -176,6 +247,7 @@ const Recipes = () => {
         : "All"
     );
     setSelectedIngredient(searchMode === "ingredient" ? query : "");
+    setActiveQuickFilter("");
     setCurrentPage(1);
     setInfiniteLimit(12);
 
@@ -223,6 +295,7 @@ const Recipes = () => {
     setSelectedCategory(category);
     setSelectedCuisine("All");
     setSelectedIngredient("");
+    setActiveQuickFilter("");
     setSearchQuery("");
     setSearchMode("name");
     setSearchValidation("");
@@ -260,6 +333,7 @@ const Recipes = () => {
     setSelectedCuisine(cuisine);
     setSelectedCategory("All");
     setSelectedIngredient("");
+    setActiveQuickFilter("");
     setSearchQuery("");
     setSearchMode("name");
     setSearchValidation("");
@@ -342,6 +416,10 @@ const Recipes = () => {
     setSelectedCategory("All");
     setSelectedCuisine("All");
     setSelectedIngredient("");
+    setActiveQuickFilter("");
+    if (searchParams.get("quickFilter")) {
+      setSearchParams({});
+    }
     setSearchMode("name");
     setSortBy("featured");
     setItemsPerPage(12);
@@ -395,6 +473,17 @@ const Recipes = () => {
     setInfiniteLimit((prev) => prev + 12);
   };
 
+  const startRange =
+    processedRecipes.length === 0
+      ? 0
+      : viewMode === "infinite"
+      ? 1
+      : (currentPage - 1) * itemsPerPage + 1;
+  const endRange =
+    viewMode === "infinite"
+      ? Math.min(infiniteLimit, processedRecipes.length)
+      : Math.min(currentPage * itemsPerPage, processedRecipes.length);
+
   return (
     <main className="recipes-page">
       {/* =========================
@@ -441,8 +530,35 @@ const Recipes = () => {
           >
             <FaUtensils /> By Category
           </button>
+          <button
+            type="button"
+            className={`mode-tab mode-tab-fridge ${searchMode === "fridge" ? "active" : ""}`}
+            onClick={() => setSearchMode("fridge")}
+          >
+            <FaSnowflake /> Cook With What You Have
+          </button>
         </div>
       </div>
+
+      <AnimatePresence mode="wait">
+        {searchMode === "fridge" ? (
+          <motion.div
+            key="fridge-mode"
+            variants={panelFadeVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <FridgeMatcher />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="browse-mode"
+            variants={panelFadeVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
 
       {/* =========================
           SEARCH FORM & CONTROLS
@@ -489,10 +605,11 @@ const Recipes = () => {
         {/* Secondary dropdowns */}
         <div className="filter-dropdowns-row">
           <div className="dropdown-wrapper">
-            <label>
-              <FaGlobeAmericas /> Cuisine / Area:
+            <label htmlFor="filter-cuisine-select">
+              <FaGlobeAmericas aria-hidden="true" /> Cuisine / Area:
             </label>
             <select
+              id="filter-cuisine-select"
               value={selectedCuisine}
               onChange={(e) => handleCuisineSelect(e.target.value)}
             >
@@ -505,10 +622,14 @@ const Recipes = () => {
           </div>
 
           <div className="dropdown-wrapper">
-            <label>
-              <FaLayerGroup /> Sort By:
+            <label htmlFor="filter-sort-select">
+              <FaLayerGroup aria-hidden="true" /> Sort By:
             </label>
-            <select value={sortBy} onChange={(e) => handleSortChange(e.target.value)}>
+            <select
+              id="filter-sort-select"
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value)}
+            >
               <option value="featured">Source order</option>
               <option value="az">Name: A to Z</option>
               <option value="za">Name: Z to A</option>
@@ -540,6 +661,7 @@ const Recipes = () => {
           {(selectedCategory !== "All" ||
             selectedCuisine !== "All" ||
             selectedIngredient ||
+            activeQuickFilter ||
             searchQuery ||
             searchMode !== "name" ||
             sortBy !== "featured" ||
@@ -607,12 +729,32 @@ const Recipes = () => {
           RESULTS COUNT BAR
       ========================= */}
       <div className="results-status-bar" ref={gridRef}>
-        <span>
-          Found <strong>{processedRecipes.length}</strong> recipes
-          {selectedCategory !== "All" && ` in ${selectedCategory}`}
-          {selectedCuisine !== "All" && ` • ${selectedCuisine} Cuisine`}
-          {selectedIngredient && ` • with ${selectedIngredient}`}
-        </span>
+        <div className="results-summary-text">
+          <span>
+            {processedRecipes.length > 0 ? (
+              <>
+                Showing <strong>{startRange}–{endRange}</strong> of{" "}
+                <strong>{processedRecipes.length}</strong> recipes
+              </>
+            ) : (
+              <>
+                Found <strong>0</strong> recipes
+              </>
+            )}
+          </span>
+          {(selectedCategory !== "All" ||
+            selectedCuisine !== "All" ||
+            selectedIngredient ||
+            activeQuickFilter) && (
+            <span className="results-active-context">
+              {selectedCategory !== "All" && ` • ${selectedCategory}`}
+              {selectedCuisine !== "All" && ` • ${selectedCuisine} Cuisine`}
+              {selectedIngredient && ` • ${selectedIngredient}`}
+              {activeQuickFilter === "quick" && " • Quick < 20m"}
+              {activeQuickFilter === "high-protein" && " • High-Protein"}
+            </span>
+          )}
+        </div>
 
         {viewMode === "paged" && processedRecipes.length > 0 && (
           <div className="items-per-page-selector">
@@ -672,11 +814,17 @@ const Recipes = () => {
       {!loading && !error && (
         <>
           {displayedRecipes.length > 0 ? (
-            <section className="recipe-grid">
-              {displayedRecipes.map((recipe) => (
-                <RecipeCard key={recipe.idMeal} recipe={recipe} />
+            <motion.section
+              key={`${selectedCategory}-${selectedCuisine}-${selectedIngredient}-${activeQuickFilter}-${sortBy}-${currentPage}`}
+              className="recipe-grid"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+            >
+              {displayedRecipes.map((recipe, idx) => (
+                <RecipeCard key={recipe.idMeal} recipe={recipe} index={idx} />
               ))}
-            </section>
+            </motion.section>
           ) : (
             <EmptyState
               className="no-recipes-found-box"
@@ -763,6 +911,9 @@ const Recipes = () => {
           )}
         </>
       )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 };

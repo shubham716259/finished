@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Provider } from "react-redux";
 import { store } from "./store";
@@ -7,7 +8,7 @@ import { ToastProvider } from "./context/ToastContext";
 import { PlannerProvider } from "./context/PlannerContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import Hero from "./components/Hero";
+import Home from "./Pages/Home";
 import Login from "./Pages/Login";
 import Signup from "./Pages/Signup";
 import ForgotPassword from "./Pages/ForgotPassword";
@@ -26,7 +27,8 @@ const GOOGLE_CLIENT_ID =
 
 function App() {
   return (
-    <Provider store={store}>
+    <MotionConfig reducedMotion="user">
+      <Provider store={store}>
       <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
         <AuthProvider>
           <ToastProvider>
@@ -38,7 +40,7 @@ function App() {
                     <Routes>
                       {/* App pages */}
                       <Route>
-                        <Route path="/" element={<Hero />} />
+                        <Route path="/" element={<Home />} />
                         <Route path="/recipes" element={<Recipes />} />
                         <Route path="/recipe/:id" element={<RecipeDetails />} />
                         <Route path="/favorites" element={<Favorites />} />
@@ -70,6 +72,7 @@ function App() {
         </AuthProvider>
       </GoogleOAuthProvider>
     </Provider>
+    </MotionConfig>
   );
 }
 

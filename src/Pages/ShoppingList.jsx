@@ -1,13 +1,20 @@
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { usePlanner } from "../context/PlannerContext";
+import { EASE_OUT } from "../utils/motionVariants";
 import { useToast } from "../context/ToastContext";
 import EmptyState from "../components/EmptyState";
 import LoadingStatus from "../components/LoadingStatus";
 import RequestError from "../components/RequestError";
 import { lookupMeal } from "../api/mealDb";
 import {
-  FaShoppingCart,
+  AISLE_ORDER,
+  categorizeGroceryAisle,
+  formatShoppingListForClipboard,
+  mergeShoppingItems,
+} from "../utils/shoppingListUtils";
+import {
   FaCheck,
   FaTrash,
   FaCopy,
@@ -16,111 +23,9 @@ import {
   FaLayerGroup,
   FaUtensils,
   FaCalendarAlt,
+  FaWhatsapp,
 } from "react-icons/fa";
 import "../styles/shoppingList.css";
-
-// Department / Category categorizer
-const categorizeIngredient = (name = "") => {
-  const n = name.toLowerCase();
-  if (
-    n.includes("chicken") ||
-    n.includes("beef") ||
-    n.includes("pork") ||
-    n.includes("lamb") ||
-    n.includes("bacon") ||
-    n.includes("sausage") ||
-    n.includes("meat") ||
-    n.includes("turkey") ||
-    n.includes("duck")
-  ) {
-    return "🥩 Meat & Poultry";
-  }
-  if (
-    n.includes("salmon") ||
-    n.includes("fish") ||
-    n.includes("shrimp") ||
-    n.includes("prawn") ||
-    n.includes("tuna") ||
-    n.includes("clam") ||
-    n.includes("squid") ||
-    n.includes("crab")
-  ) {
-    return "🐟 Seafood";
-  }
-  if (
-    n.includes("onion") ||
-    n.includes("garlic") ||
-    n.includes("tomato") ||
-    n.includes("potato") ||
-    n.includes("lemon") ||
-    n.includes("lime") ||
-    n.includes("carrot") ||
-    n.includes("ginger") ||
-    n.includes("pepper") ||
-    n.includes("chili") ||
-    n.includes("mushroom") ||
-    n.includes("herb") ||
-    n.includes("basil") ||
-    n.includes("cilantro") ||
-    n.includes("spinach") ||
-    n.includes("lettuce") ||
-    n.includes("cucumber") ||
-    n.includes("avocado") ||
-    n.includes("apple") ||
-    n.includes("banana") ||
-    n.includes("vegetable")
-  ) {
-    return "🥬 Fresh Produce";
-  }
-  if (
-    n.includes("milk") ||
-    n.includes("cheese") ||
-    n.includes("butter") ||
-    n.includes("cream") ||
-    n.includes("yogurt") ||
-    n.includes("egg") ||
-    n.includes("cheddar") ||
-    n.includes("mozzarella") ||
-    n.includes("parmesan")
-  ) {
-    return "🧀 Dairy & Eggs";
-  }
-  if (
-    n.includes("rice") ||
-    n.includes("pasta") ||
-    n.includes("spaghetti") ||
-    n.includes("noodle") ||
-    n.includes("flour") ||
-    n.includes("bread") ||
-    n.includes("oat") ||
-    n.includes("sugar") ||
-    n.includes("baking") ||
-    n.includes("yeast")
-  ) {
-    return "🌾 Bakery & Grains";
-  }
-  if (
-    n.includes("oil") ||
-    n.includes("olive") ||
-    n.includes("sauce") ||
-    n.includes("soy") ||
-    n.includes("vinegar") ||
-    n.includes("spice") ||
-    n.includes("cumin") ||
-    n.includes("paprika") ||
-    n.includes("curry") ||
-    n.includes("salt") ||
-    n.includes("pepper") ||
-    n.includes("mustard") ||
-    n.includes("honey") ||
-    n.includes("stock") ||
-    n.includes("broth") ||
-    n.includes("can")
-  ) {
-    return "🧂 Pantry & Spices";
-  }
-  return "📦 General Grocery";
-};
 
 const ShoppingList = () => {
   const { planner, getPlannedRecipes } = usePlanner();
@@ -217,7 +122,7 @@ const ShoppingList = () => {
                 ingredient: ing.trim(),
                 measure: mea ? mea.trim() : "",
                 recipe: meal.strMeal,
-                category: categorizeIngredient(ing.trim()),
+                category: categorizeGroceryAisle(ing.trim()),
                 isCustom: false,
               });
             }
@@ -243,14 +148,16 @@ const ShoppingList = () => {
     extractPlannerIngredients();
   }, [planner, getPlannedRecipes, retryCount]);
 
-  // Combine planner and custom items
+  // Combine & auto-merge duplicate planner and custom items (summing quantities)
+  const rawCombinedCount = plannerIngredients.length + customItems.length;
+
   const allItems = useMemo(() => {
     const formattedCustom = customItems.map((item) => ({
       ...item,
-      category: categorizeIngredient(item.ingredient),
+      category: categorizeGroceryAisle(item.ingredient),
       isCustom: true,
     }));
-    return [...plannerIngredients, ...formattedCustom];
+    return mergeShoppingItems([...plannerIngredients, ...formattedCustom]);
   }, [plannerIngredients, customItems]);
 
   // Toggle item check
@@ -280,16 +187,24 @@ const ShoppingList = () => {
     addToast(`Added "${newItem.ingredient}" to shopping list! 🛒`, "cart");
   };
 
-  // Remove custom item
-  const handleRemoveCustomItem = (id) => {
-    setCustomItems((prev) => prev.filter((item) => item.id !== id));
+  // Remove custom item (supports merged customIds)
+  const handleRemoveCustomItem = (item) => {
+    const idsToRemove = new Set(item.customIds?.length ? item.customIds : [item.id]);
+    setCustomItems((prev) => prev.filter((c) => !idsToRemove.has(c.id)));
   };
 
   // Clear checked items
   const handleClearChecked = () => {
+    const checkedCustomIds = new Set();
+    allItems.forEach((item) => {
+      if (checkedMap[item.id] && item.customIds?.length) {
+        item.customIds.forEach((cid) => checkedCustomIds.add(cid));
+      }
+    });
     setCheckedMap({});
-    // Also remove checked custom items
-    setCustomItems((prev) => prev.filter((item) => !checkedMap[item.id]));
+    if (checkedCustomIds.size > 0) {
+      setCustomItems((prev) => prev.filter((item) => !checkedCustomIds.has(item.id)));
+    }
     addToast("Checked items cleared", "info");
   };
 
@@ -300,56 +215,42 @@ const ShoppingList = () => {
     addToast("Custom shopping items cleared", "info");
   };
 
-  // Copy list to clipboard
-  const handleCopyToClipboard = () => {
+  // Copy list formatted for WhatsApp / Clipboard
+  const handleCopyToClipboard = async () => {
     if (allItems.length === 0) return;
-
-    let text = "🛒 CookFusion Shopping List:\n\n";
-
-    if (groupBy === "department") {
-      const groups = {};
-      allItems.forEach((item) => {
-        const cat = item.category || "General";
-        if (!groups[cat]) groups[cat] = [];
-        groups[cat].push(item);
-      });
-
-      Object.entries(groups).forEach(([cat, items]) => {
-        text += `${cat}\n`;
-        items.forEach((item) => {
-          const status = checkedMap[item.id] ? "[✓]" : "[ ]";
-          text += `  ${status} ${item.ingredient}${item.measure ? ` - ${item.measure}` : ""}\n`;
-        });
-        text += "\n";
-      });
-    } else {
-      allItems.forEach((item) => {
-        const status = checkedMap[item.id] ? "[✓]" : "[ ]";
-        text += `${status} ${item.ingredient}${item.measure ? ` (${item.measure})` : ""} [From: ${item.recipe}]\n`;
-      });
+    const text = formatShoppingListForClipboard(allItems, checkedMap, groupBy);
+    try {
+      await navigator.clipboard.writeText(text);
+      addToast("Copied grocery list for WhatsApp / Clipboard! 📋", "success");
+    } catch {
+      addToast("Could not access clipboard. Please copy manually.", "error");
     }
-
-    navigator.clipboard.writeText(text);
-    addToast("Shopping list copied to clipboard! 📋", "success");
   };
 
   const handlePrint = () => {
     window.print();
   };
 
-  // Grouped items
+  // Grouped items ordered by grocery aisle
   const groupedItems = useMemo(() => {
     const groups = {};
 
     if (groupBy === "department") {
+      AISLE_ORDER.forEach((aisle) => {
+        groups[aisle] = [];
+      });
       allItems.forEach((item) => {
-        const key = item.category || "📦 General Grocery";
+        const key = item.category || "🌾 Grains & Pantry";
         if (!groups[key]) groups[key] = [];
         groups[key].push(item);
       });
+      // Remove empty aisles
+      Object.keys(groups).forEach((k) => {
+        if (groups[k].length === 0) delete groups[k];
+      });
     } else {
       allItems.forEach((item) => {
-        const key = item.recipe || "Custom Items";
+        const key = item.recipes?.[0] || item.recipe || "Custom Items";
         if (!groups[key]) groups[key] = [];
         groups[key].push(item);
       });
@@ -395,6 +296,12 @@ const ShoppingList = () => {
             <div className="progress-info-row">
               <span>
                 <strong>{checkedCount}</strong> of <strong>{totalItemsCount}</strong> items checked
+                {rawCombinedCount > totalItemsCount && (
+                  <span className="merged-savings-pill">
+                    ✨ Merged {rawCombinedCount - totalItemsCount} duplicate{" "}
+                    {rawCombinedCount - totalItemsCount === 1 ? "item" : "items"}
+                  </span>
+                )}
               </span>
               <span className="progress-percentage">{progressPercent}% Ready</span>
             </div>
@@ -417,7 +324,7 @@ const ShoppingList = () => {
                 className={`toggle-pill ${groupBy === "department" ? "active" : ""}`}
                 onClick={() => setGroupBy("department")}
               >
-                <FaLayerGroup /> Department
+                <FaLayerGroup /> Grocery Aisle
               </button>
               <button
                 type="button"
@@ -431,11 +338,11 @@ const ShoppingList = () => {
             <div className="toolbar-action-buttons">
               <button
                 type="button"
-                className="action-btn copy-btn"
+                className="action-btn copy-whatsapp-btn"
                 onClick={handleCopyToClipboard}
-                title="Copy formatted list for WhatsApp / SMS"
+                title="Copy formatted list for WhatsApp / Clipboard"
               >
-                <FaCopy /> Copy List
+                <FaWhatsapp /> <FaCopy /> Copy List for WhatsApp / Clipboard
               </button>
               <button
                 type="button"
@@ -481,6 +388,7 @@ const ShoppingList = () => {
         <form onSubmit={handleAddCustomItem} className="custom-item-form">
           <input
             type="text"
+            aria-label="Extra grocery item name"
             className="input-item-name"
             placeholder="+ Add extra item (e.g. Olive Oil, Milk, Paper towels)..."
             value={newItemText}
@@ -488,13 +396,14 @@ const ShoppingList = () => {
           />
           <input
             type="text"
+            aria-label="Extra grocery item quantity"
             className="input-item-qty"
             placeholder="Quantity (optional)"
             value={newItemQty}
             onChange={(e) => setNewItemQty(e.target.value)}
           />
           <button type="submit" className="btn-add-item">
-            <FaPlus /> Add
+            <FaPlus aria-hidden="true" /> Add Item
           </button>
         </form>
       </section>
@@ -521,54 +430,101 @@ const ShoppingList = () => {
         </EmptyState>
       ) : (
         <section className="shopping-categories-container">
-          {Object.entries(groupedItems).map(([groupTitle, items]) => (
-            <div className="shopping-category-card" key={groupTitle}>
-              <h3 className="category-title">
-                {groupTitle}
-                <span className="category-count">{items.length} items</span>
-              </h3>
+          {Object.entries(groupedItems).map(([groupTitle, items], groupIdx) => {
+            const groupCheckedCount = items.filter((i) => checkedMap[i.id]).length;
+            const isGroupComplete = items.length > 0 && groupCheckedCount === items.length;
 
-              <div className="items-list-grid">
-                {items.map((item) => {
-                  const isChecked = !!checkedMap[item.id];
+            return (
+              <motion.div
+                className={`shopping-category-card ${isGroupComplete ? "aisle-complete" : ""}`}
+                key={groupTitle}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, delay: Math.min(groupIdx * 0.04, 0.2), ease: EASE_OUT }}
+              >
+                <h3 className="category-title">
+                  <span>{groupTitle}</span>
+                  <span className={`category-count ${isGroupComplete ? "done" : ""}`}>
+                    {groupCheckedCount}/{items.length} checked
+                  </span>
+                </h3>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className={`shopping-item-card ${isChecked ? "checked" : ""}`}
-                      onClick={() => toggleCheck(item.id)}
-                    >
-                      <div className="custom-checkbox">
-                        {isChecked && <FaCheck />}
-                      </div>
+                <div className="items-list-grid">
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => {
+                      const isChecked = !!checkedMap[item.id];
 
-                      <div className="item-details">
-                        <span className="item-name">{item.ingredient}</span>
-                        {item.measure && (
-                          <span className="item-measure">{item.measure}</span>
-                        )}
-                        <small className="item-source">From {item.recipe}</small>
-                      </div>
-
-                      {item.isCustom && (
-                        <button
-                          type="button"
-                          className="btn-delete-custom"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRemoveCustomItem(item.id);
-                          }}
-                          title="Remove custom item"
+                      return (
+                        <motion.div
+                          key={item.id}
+                          layout="position"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.16, ease: EASE_OUT }}
+                          className={`shopping-item-card ${isChecked ? "checked" : ""}`}
                         >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                          <button
+                            type="button"
+                            className="shopping-item-toggle"
+                            aria-pressed={isChecked}
+                            aria-label={`${isChecked ? "Uncheck" : "Check off"} ${item.ingredient}${
+                              item.measure ? `, ${item.measure}` : ""
+                            }`}
+                            onClick={() => toggleCheck(item.id)}
+                          >
+                            <span className="custom-checkbox" aria-hidden="true">
+                              <AnimatePresence mode="wait">
+                                {isChecked && (
+                                  <motion.span
+                                    key="check-icon"
+                                    initial={{ scale: 0.5, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.5, opacity: 0 }}
+                                    transition={{ duration: 0.14 }}
+                                    className="checkbox-tick"
+                                  >
+                                    <FaCheck />
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            </span>
+
+                            <span className="item-details">
+                              <span className="item-name-row">
+                                <span className="item-name">{item.ingredient}</span>
+                                {item.mergedCount > 1 && (
+                                  <span className="merged-count-badge">
+                                    Merged ×{item.mergedCount}
+                                  </span>
+                                )}
+                              </span>
+                              {item.measure && (
+                                <span className="item-measure">{item.measure}</span>
+                              )}
+                              <small className="item-source">From {item.recipe}</small>
+                            </span>
+                          </button>
+
+                          {item.isCustom && (
+                            <button
+                              type="button"
+                              className="btn-delete-custom"
+                              onClick={() => handleRemoveCustomItem(item)}
+                              title={`Remove ${item.ingredient}`}
+                              aria-label={`Remove custom item ${item.ingredient}`}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            );
+          })}
         </section>
       )}
     </main>

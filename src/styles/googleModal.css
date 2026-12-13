@@ -1,0 +1,260 @@
+/* ========================================
+   GOOGLE SIGN-IN ACCOUNT CHOOSER MODAL
+======================================== */
+
+.google-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 20px;
+}
+
+.google-modal-card {
+  width: 420px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 34px 28px 24px;
+  color: #1f1f1f;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.google-modal-card .close-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: #5f6368;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.google-modal-card .close-btn:hover {
+  background: #f1f3f4;
+  color: #111;
+}
+
+.google-modal-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.google-logo-large {
+  font-size: 38px;
+  margin-bottom: 8px;
+}
+
+.google-modal-header h3 {
+  font-size: 22px;
+  font-weight: 500;
+  color: #1f1f1f;
+  margin-bottom: 6px;
+  letter-spacing: -0.2px;
+}
+
+.google-subtitle {
+  font-size: 14px;
+  color: #5f6368;
+  line-height: 1.4;
+}
+
+.google-subtitle strong {
+  color: #202124;
+}
+
+.google-accounts-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #dadce0;
+  border-bottom: 1px solid #dadce0;
+  margin-bottom: 20px;
+}
+
+.google-account-item {
+  width: 100%;
+  background: transparent;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 10px;
+  border-bottom: 1px solid #f1f3f4;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  border-radius: 8px;
+}
+
+.google-account-item:last-child {
+  border-bottom: none;
+}
+
+.google-account-item:hover {
+  background-color: #f8f9fa;
+}
+
+.google-avatar-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+  flex-shrink: 0;
+}
+
+.google-avatar-badge.default-avatar {
+  background: #1a73e8;
+}
+
+.google-avatar-badge.chef-avatar {
+  background: #f2994a;
+  font-size: 18px;
+}
+
+.google-avatar-badge.other-avatar {
+  background: #f1f3f4;
+  color: #5f6368;
+  font-size: 15px;
+}
+
+.google-account-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+}
+
+.google-account-details .account-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #202124;
+}
+
+.google-account-details .account-email {
+  font-size: 12px;
+  color: #5f6368;
+  margin-top: 1px;
+}
+
+.account-arrow {
+  color: #9aa0a6;
+  font-size: 12px;
+}
+
+.google-disclaimer {
+  text-align: center;
+  padding: 4px 10px 0;
+}
+
+.google-disclaimer p {
+  font-size: 12px;
+  color: #70757a;
+  line-height: 1.5;
+}
+
+.google-disclaimer a {
+  color: #1a73e8;
+  text-decoration: none;
+}
+
+.google-disclaimer a:hover {
+  text-decoration: underline;
+}
+
+.google-modal-form label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3c4043;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+.google-modal-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #202124;
+  outline: none;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.google-modal-form input:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+}
+
+.google-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.google-cancel-btn {
+  flex: 1;
+  min-height: 42px;
+  padding: 10px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a73e8;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.google-cancel-btn:hover {
+  background: #f8f9fa;
+}
+
+.google-confirm-btn {
+  flex: 1.5;
+  min-height: 42px;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: #1a73e8;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s ease;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+}
+
+.google-confirm-btn:hover {
+  background: #1557b0;
+  box-shadow: 0 2px 6px rgba(60, 64, 67, 0.4);
+}

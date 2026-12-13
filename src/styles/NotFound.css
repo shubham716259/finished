@@ -18,12 +18,11 @@
   max-width: 680px;
   padding: 50px 40px;
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 122, 0, 0.22);
   border-radius: 28px;
-  background: rgba(22, 24, 34, 0.75);
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 145, 77, 0.1);
+  background: rgba(20, 22, 31, 0.82);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 122, 0, 0.08);
   backdrop-filter: blur(16px);
-  animation: notFoundAppear 0.5s ease;
 }
 
 .not-found-number {
@@ -140,17 +139,6 @@
 .not-found-btn:hover {
   transform: translateY(-2px);
   filter: brightness(1.1);
-}
-
-@keyframes notFoundAppear {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @media (max-width: 540px) {

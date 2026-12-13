@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import "../styles/toast.css";
 
 const ToastContext = createContext();
@@ -23,32 +24,41 @@ export const ToastProvider = ({ children }) => {
     <ToastContext.Provider value={{ addToast }}>
       {children}
       <div className="toast-container" aria-live="polite">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`toast toast-${toast.type}`}
-            onClick={() => removeToast(toast.id)}
-          >
-            <div className="toast-icon">
-              {toast.type === "success" && "✨"}
-              {toast.type === "error" && "⚠️"}
-              {toast.type === "info" && "ℹ️"}
-              {toast.type === "heart" && "❤️"}
-              {toast.type === "planner" && "📅"}
-              {toast.type === "cart" && "🛒"}
-            </div>
-            <div className="toast-message">{toast.message}</div>
-            <button
-              className="toast-close"
-              onClick={(e) => {
-                e.stopPropagation();
-                removeToast(toast.id);
-              }}
+        <AnimatePresence initial={false}>
+          {toasts.map((toast) => (
+            <motion.div
+              key={toast.id}
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className={`toast toast-${toast.type}`}
+              onClick={() => removeToast(toast.id)}
             >
-              ×
-            </button>
-          </div>
-        ))}
+              <div className="toast-icon" aria-hidden="true">
+                {toast.type === "success" && "✨"}
+                {toast.type === "error" && "⚠️"}
+                {toast.type === "info" && "ℹ️"}
+                {toast.type === "heart" && "❤️"}
+                {toast.type === "planner" && "📅"}
+                {toast.type === "cart" && "🛒"}
+              </div>
+              <div className="toast-message">{toast.message}</div>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                className="toast-close"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeToast(toast.id);
+                }}
+              >
+                ×
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

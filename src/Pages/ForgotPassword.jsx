@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { modalPanelVariants, panelFadeVariants } from "../utils/motionVariants";
 import { FaLock, FaKey, FaEnvelope, FaCheckCircle, FaArrowLeft } from "react-icons/fa";
 import FormField from "../components/FormField";
 import "../styles/forgotPassword.css";
@@ -100,7 +102,12 @@ const ForgotPassword = () => {
 
   return (
     <div className="forgot-page">
-      <div className="forgot-container">
+      <motion.div
+        className="forgot-container"
+        variants={modalPanelVariants}
+        initial="hidden"
+        animate="visible"
+      >
         {/* Close */}
         <button
           type="button"
@@ -138,98 +145,137 @@ const ForgotPassword = () => {
           </div>
         </div>
 
-        {/* Step 1: Email Form */}
-        {step === 1 && (
-          <form onSubmit={handleVerifyEmail}>
-            <FormField
-              id="forgot-email"
-              label="Registered Email Address"
-              type="email"
-              name="email"
-              aria-required="true"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setEmailError("");
-              }}
-              placeholder="e.g. chef@cookfusion.com"
-              autoComplete="email"
-              autoFocus
-              error={emailError}
-              inputWrapperClassName="input-group"
-              inputPrefix={<FaEnvelope className="input-icon" />}
-            />
-
-            <button type="submit" className="forgot-submit-btn">
-              Verify Account
-            </button>
-          </form>
-        )}
-
-        {/* Step 2: New Password Form */}
-        {step === 2 && (
-          <form onSubmit={handleResetPassword}>
-            <FormField
-              id="new-password"
-              label="New Password"
-              type="password"
-              name="new-password"
-              aria-required="true"
-              value={newPassword}
-              onChange={(e) => {
-                setNewPassword(e.target.value);
-                setNewPasswordError("");
-              }}
-              placeholder="Enter new password (min. 6 characters)"
-              autoComplete="new-password"
-              autoFocus
-              error={newPasswordError}
-              inputWrapperClassName="input-group"
-              inputPrefix={<FaKey className="input-icon" />}
-            />
-
-            <FormField
-              id="confirm-new-password"
-              label="Confirm New Password"
-              type="password"
-              name="confirm-new-password"
-              aria-required="true"
-              value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value);
-                setConfirmPasswordError("");
-              }}
-              placeholder="Re-enter your new password"
-              autoComplete="new-password"
-              error={confirmPasswordError}
-              inputWrapperClassName="input-group"
-              inputPrefix={<FaLock className="input-icon" />}
-            />
-
-            <button type="submit" className="forgot-submit-btn">
-              Update Password
-            </button>
-          </form>
-        )}
-
-        {/* Step 3: Success Screen */}
-        {step === 3 && (
-          <div className="reset-success-box">
-            <FaCheckCircle className="success-icon" />
-            <h3>Password Reset Complete!</h3>
-            <p>You can now sign in with your new password.</p>
-            <button
-              type="button"
-              className="forgot-submit-btn"
-              onClick={() => navigate("/login")}
+        <AnimatePresence mode="wait">
+          {/* Step 1: Email Form */}
+          {step === 1 && (
+            <motion.form
+              key="step-1"
+              onSubmit={handleVerifyEmail}
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
             >
-              Go to Login
-            </button>
-          </div>
-        )}
+              <FormField
+                id="forgot-email"
+                label="Registered Email Address"
+                type="email"
+                name="email"
+                aria-required="true"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError("");
+                }}
+                placeholder="e.g. chef@cookfusion.com"
+                autoComplete="email"
+                autoFocus
+                error={emailError}
+                inputWrapperClassName="input-group"
+                inputPrefix={<FaEnvelope className="input-icon" />}
+              />
+
+              <button type="submit" className="forgot-submit-btn">
+                Verify Account
+              </button>
+            </motion.form>
+          )}
+
+          {/* Step 2: New Password Form */}
+          {step === 2 && (
+            <motion.form
+              key="step-2"
+              onSubmit={handleResetPassword}
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              <FormField
+                id="new-password"
+                label="New Password"
+                type="password"
+                showPasswordToggle
+                hint="Minimum 6 characters."
+                name="new-password"
+                aria-required="true"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  setNewPasswordError("");
+                }}
+                placeholder="Enter new password (min. 6 characters)"
+                autoComplete="new-password"
+                autoFocus
+                error={newPasswordError}
+                inputWrapperClassName="input-group"
+                inputPrefix={<FaKey className="input-icon" />}
+              />
+
+              <FormField
+                id="confirm-new-password"
+                label="Confirm New Password"
+                type="password"
+                showPasswordToggle
+                name="confirm-new-password"
+                aria-required="true"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setConfirmPasswordError("");
+                }}
+                placeholder="Re-enter your new password"
+                autoComplete="new-password"
+                error={confirmPasswordError}
+                inputWrapperClassName="input-group"
+                inputPrefix={<FaLock className="input-icon" />}
+              />
+
+              <button type="submit" className="forgot-submit-btn">
+                Update Password
+              </button>
+            </motion.form>
+          )}
+
+          {/* Step 3: Success Screen */}
+          {step === 3 && (
+            <motion.div
+              key="step-3"
+              className="reset-success-box"
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              <FaCheckCircle className="success-icon" />
+              <h3>Password Reset Complete!</h3>
+              <p>You can now sign in with your new password.</p>
+              <button
+                type="button"
+                className="forgot-submit-btn"
+                onClick={() => navigate("/login")}
+              >
+                Go to Login
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Message Alert */}
-        {message && <p className={`forgot-message ${messageType}`}>{message}</p>}
+        <AnimatePresence>
+          {message && (
+            <motion.p
+              className={`forgot-message ${messageType}`}
+              role={messageType === "error" ? "alert" : "status"}
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              {message}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         {/* Back to Login Link */}
         <div className="back-login-wrapper">
@@ -238,7 +284,7 @@ const ForgotPassword = () => {
             <span>Back to Login</span>
           </Link>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

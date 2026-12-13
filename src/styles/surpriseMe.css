@@ -41,14 +41,21 @@
 
 /* Vibe Preference Filter */
 .surprise-filter-container {
-  margin-bottom: 25px;
+  max-width: 780px;
+  margin: 0 auto 26px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgba(20, 22, 31, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.surprise-filter-container label {
+.surprise-filter-label {
   display: block;
   font-size: 13px;
-  color: #8c909e;
-  margin-bottom: 10px;
+  font-weight: 600;
+  color: #cbd0df;
+  margin-bottom: 12px;
 }
 
 .surprise-vibe-chips {
@@ -59,28 +66,30 @@
 }
 
 .vibe-chip {
+  min-height: 40px;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
-  color: #c4c8d6;
+  color: #cbd0df;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .vibe-chip:hover {
-  border-color: #ff914d;
+  border-color: #ff7a00;
   color: #fff;
-  background: rgba(255, 145, 77, 0.15);
+  background: rgba(255, 122, 0, 0.14);
 }
 
 .vibe-chip.active {
-  background: #ff914d;
-  border-color: #ff914d;
+  background: linear-gradient(135deg, #ff9b50, #ff7a00);
+  border-color: transparent;
   color: #fff;
   font-weight: 600;
-  box-shadow: 0 3px 12px rgba(255, 145, 77, 0.35);
+  box-shadow: 0 4px 14px rgba(255, 122, 0, 0.35);
 }
 
 /* Big Spin Button */
@@ -123,32 +132,33 @@
 .surprise-result-card {
   max-width: 900px;
   margin: 0 auto;
-  background: rgba(22, 24, 34, 0.8);
+  background: rgba(20, 22, 31, 0.84);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 145, 77, 0.35);
+  border: 1px solid rgba(255, 122, 0, 0.35);
   border-radius: 24px;
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 145, 77, 0.2);
-  animation: resultReveal 0.5s ease forwards;
-}
-
-@keyframes resultReveal {
-  from {
-    opacity: 0;
-    transform: translateY(30px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 122, 0, 0.16);
 }
 
 .surprise-image-wrapper {
   position: relative;
   height: 100%;
   min-height: 320px;
+}
+
+.surprise-image-wrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 12, 17, 0.24) 0%,
+    transparent 45%,
+    rgba(11, 12, 17, 0.58) 100%
+  );
+  pointer-events: none;
 }
 
 .surprise-image-wrapper img {
@@ -162,6 +172,7 @@
   position: absolute;
   top: 14px;
   right: 14px;
+  z-index: 2;
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -184,6 +195,7 @@
   position: absolute;
   bottom: 14px;
   left: 14px;
+  z-index: 2;
   background: rgba(10, 11, 16, 0.85);
   color: #ff914d;
   font-size: 12px;
@@ -282,13 +294,23 @@
 }
 
 .btn-cook-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
   padding: 11px 20px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #ff9b50, #ff6b00);
+  background: linear-gradient(135deg, #ff9b50, #ff7a00);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
   font-size: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-cook-now:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 122, 0, 0.4);
 }
 
 .btn-surprise-plan,
@@ -296,6 +318,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 42px;
   padding: 11px 16px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
@@ -308,25 +331,27 @@
 }
 
 .btn-surprise-plan:hover {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: rgba(255, 122, 0, 0.2);
+  border-color: #ff7a00;
   color: #fff;
 }
 
 .btn-spin-again:hover {
-  border-color: #ff914d;
-  color: #ff914d;
+  border-color: #ff9b50;
+  color: #ff9b50;
 }
 
 /* Intro and Error States */
 .surprise-intro-box {
   max-width: 600px;
-  margin: 50px auto 0;
+  margin: 42px auto 0;
   text-align: center;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px dashed rgba(255, 255, 255, 0.12);
+  background: rgba(20, 22, 31, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px dashed rgba(255, 122, 0, 0.28);
   border-radius: 24px;
   padding: 50px 30px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
 }
 
 .surprise-intro-emoji {

@@ -1,11 +1,21 @@
-import  { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { usePlanner, DAYS_OF_WEEK, MEAL_SLOTS } from "../context/PlannerContext";
+import { modalBackdropVariants, modalPanelVariants } from "../utils/motionVariants";
 import "../styles/planner.css";
 
 const PlannerModal = ({ recipe, onClose }) => {
   const { addMeal, planner } = usePlanner();
   const [selectedDay, setSelectedDay] = useState("Monday");
   const [selectedSlot, setSelectedSlot] = useState("Dinner");
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [onClose]);
 
   if (!recipe) return null;
 
@@ -16,9 +26,31 @@ const PlannerModal = ({ recipe, onClose }) => {
   };
 
   return (
-    <div className="planner-modal-overlay" onClick={onClose}>
-      <div className="planner-modal quick-plan-modal" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="planner-close" onClick={onClose} aria-label="Close">
+    <motion.div
+      className="planner-modal-overlay"
+      onClick={onClose}
+      variants={modalBackdropVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+    >
+      <motion.div
+        className="planner-modal quick-plan-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Schedule ${recipe.strMeal} to meal plan`}
+        onClick={(e) => e.stopPropagation()}
+        variants={modalPanelVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+      >
+        <button
+          type="button"
+          className="planner-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
           ×
         </button>
 
@@ -46,7 +78,9 @@ const PlannerModal = ({ recipe, onClose }) => {
                   onClick={() => setSelectedDay(day)}
                 >
                   {day.slice(0, 3)}
-                  {planner[day]?.[selectedSlot] && <span className="slot-occupied-dot" title="Slot has a meal" />}
+                  {planner[day]?.[selectedSlot] && (
+                    <span className="slot-occupied-dot" title="Slot has a meal" />
+                  )}
                 </button>
               ))}
             </div>
@@ -85,8 +119,8 @@ const PlannerModal = ({ recipe, onClose }) => {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 

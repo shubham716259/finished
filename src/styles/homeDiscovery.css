@@ -1,0 +1,277 @@
+/* ========================================
+   HOME DISCOVERY SECTION (BELOW HERO)
+======================================== */
+
+.home-discovery {
+  position: relative;
+  padding: 72px 40px 90px;
+  background: radial-gradient(
+    circle at 50% 0%,
+    rgba(255, 122, 0, 0.08) 0%,
+    #0c0d12 55%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.home-discovery-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.discovery-filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.discovery-eyebrow {
+  margin: 0 0 8px;
+  color: #ff7a00;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.discovery-heading {
+  font-family: 'Outfit', 'Georgia', serif;
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.15;
+}
+
+.discovery-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ff914d;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.discovery-all-link:hover {
+  background: rgba(255, 122, 0, 0.16);
+  border-color: #ff7a00;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+/* Quick-Filter Pill Bar */
+.quick-filter-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 14px;
+  margin-bottom: 36px;
+  scrollbar-width: thin;
+}
+
+.quick-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(22, 24, 34, 0.72);
+  backdrop-filter: blur(12px);
+  color: #cbd0df;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.quick-filter-pill:hover {
+  border-color: rgba(255, 122, 0, 0.55);
+  background: rgba(255, 122, 0, 0.14);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.quick-filter-pill.active {
+  background: linear-gradient(135deg, #ff9b50 0%, #ff7a00 100%);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(255, 122, 0, 0.38);
+}
+
+/* Sections & Headers */
+.discovery-section {
+  margin-bottom: 52px;
+}
+
+.discovery-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.section-title-row h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Outfit', 'Georgia', serif;
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.title-accent-icon {
+  color: #ff7a00;
+}
+
+.section-subtitle {
+  color: #9ca3af;
+  font-size: 14px;
+  margin: 0;
+}
+
+.section-actions-group,
+.carousel-nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.carousel-arrow-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.carousel-arrow-btn:hover {
+  background: #ff7a00;
+  border-color: #ff7a00;
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.btn-clear-chip {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d1d5db;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-clear-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.btn-route-filtered {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: rgba(255, 122, 0, 0.14);
+  border: 1px solid rgba(255, 122, 0, 0.45);
+  color: #ff9b50;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-route-filtered:hover {
+  background: linear-gradient(135deg, #ff9b50, #ff7a00);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Horizontal Carousel */
+.discovery-carousel {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 6px 2px 16px;
+  scrollbar-width: thin;
+}
+
+.carousel-card-slot {
+  flex: 0 0 295px;
+  scroll-snap-align: start;
+}
+
+.carousel-card-slot .recipe-card {
+  height: 100%;
+}
+
+/* Filtered Grid */
+.discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.discovery-loading {
+  padding: 50px 20px;
+  text-align: center;
+  color: #9ca3af;
+}
+
+@media (max-width: 1180px) {
+  .discovery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .home-discovery {
+    padding: 56px 20px 70px;
+  }
+  .discovery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .carousel-card-slot {
+    flex: 0 0 265px;
+  }
+}
+
+@media (max-width: 560px) {
+  .discovery-grid {
+    grid-template-columns: 1fr;
+  }
+  .carousel-card-slot {
+    flex: 0 0 84%;
+  }
+}

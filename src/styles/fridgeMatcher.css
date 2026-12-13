@@ -1,0 +1,233 @@
+/* ========================================
+   FRIDGE INGREDIENT MATCHER
+======================================== */
+
+.fridge-matcher-panel {
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.fridge-matcher-card {
+  background: rgba(22, 24, 34, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 122, 0, 0.24);
+  border-radius: 22px;
+  padding: 28px;
+  margin-bottom: 30px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.fridge-matcher-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.fridge-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ff7a00;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.fridge-matcher-header h2 {
+  font-family: 'Outfit', 'Georgia', serif;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.fridge-matcher-header p {
+  color: #a3a6b4;
+  font-size: 14.5px;
+  max-width: 680px;
+  line-height: 1.55;
+}
+
+.fridge-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fridge-clear-btn:hover {
+  background: #ef4444;
+  color: #fff;
+}
+
+/* Input form */
+.fridge-input-form {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.fridge-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.fridge-input-icon {
+  position: absolute;
+  left: 16px;
+  color: #ff7a00;
+  font-size: 16px;
+}
+
+.fridge-input-wrap input {
+  width: 100%;
+  padding: 14px 18px 14px 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 13, 18, 0.72);
+  color: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.fridge-input-wrap input:focus {
+  border-color: #ff7a00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.18);
+}
+
+.fridge-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #ff9b50 0%, #ff7a00 100%);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 18px rgba(255, 122, 0, 0.35);
+}
+
+.fridge-add-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(255, 122, 0, 0.45);
+}
+
+/* Active Tag Chips */
+.fridge-active-tags,
+.fridge-suggestions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fridge-active-tags {
+  margin-bottom: 14px;
+}
+
+.tags-prefix {
+  font-size: 13px;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.fridge-tag-list,
+.fridge-suggestion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fridge-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 122, 0, 0.18);
+  border: 1px solid rgba(255, 122, 0, 0.5);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.fridge-tag-chip button {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #fff;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.fridge-tag-chip button:hover {
+  background: #ef4444;
+}
+
+.fridge-suggest-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd0df;
+  font-size: 12.5px;
+  font-family: inherit;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fridge-suggest-chip:hover {
+  border-color: #ff7a00;
+  color: #fff;
+  background: rgba(255, 122, 0, 0.12);
+}
+
+.fridge-suggest-chip.active {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #86efac;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .fridge-matcher-card {
+    padding: 20px;
+  }
+  .fridge-input-form {
+    flex-direction: column;
+  }
+  .fridge-add-btn {
+    height: 46px;
+    justify-content: center;
+  }
+}

@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { modalPanelVariants } from "../utils/motionVariants";
 import { FaHome, FaSearch, FaUtensils, FaDice, FaCalendarAlt } from "react-icons/fa";
 import "../styles/NotFound.css";
 
@@ -16,7 +18,12 @@ const NotFound = () => {
 
   return (
     <main className="not-found-page">
-      <div className="not-found-card">
+      <motion.div
+        className="not-found-card"
+        variants={modalPanelVariants}
+        initial="hidden"
+        animate="visible"
+      >
         <div className="not-found-number">404</div>
         <div className="not-found-icon">🍲💔</div>
 
@@ -55,7 +62,7 @@ const NotFound = () => {
             <FaDice /> Surprise Me
           </Link>
         </div>
-      </div>
+      </motion.div>
     </main>
   );
 };

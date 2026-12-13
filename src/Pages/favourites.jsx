@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   cacheRecipe,
   clearFavorites,
@@ -10,19 +11,25 @@ import {
 } from "../store/favoritesSlice";
 import { useToast } from "../context/ToastContext";
 import { isCompleteMealDetail, lookupMeal } from "../api/mealDb";
+import { getRecipeMetadata } from "../utils/recipeMeta";
+import {
+  cardEntranceProps,
+  EASE_OUT,
+  modalPanelVariants,
+  panelFadeVariants,
+} from "../utils/motionVariants";
 import PlannerModal from "../components/PlannerModal";
 import LoadingStatus from "../components/LoadingStatus";
 import RequestError from "../components/RequestError";
 import SearchInput from "../components/SearchInput";
 import EmptyState from "../components/EmptyState";
 import {
-  FaHeart,
   FaTrash,
   FaCalendarPlus,
   FaShoppingCart,
-  FaUtensils,
-  FaGlobeAmericas,
   FaRedoAlt,
+  FaClock,
+  FaFire,
 } from "react-icons/fa";
 import "../styles/favourite.css";
 
@@ -207,7 +214,12 @@ const Favorites = () => {
   return (
     <main className="favorites-page">
       {/* HEADER */}
-      <section className="favorites-header">
+      <motion.section
+        className="favorites-header"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+      >
         <p className="favorites-small-title">YOUR PERSONAL COOKBOOK</p>
         <h1>❤️ Saved Favorites</h1>
         <p>
@@ -217,23 +229,30 @@ const Favorites = () => {
 
         {detailedFavorites.length > 0 && (
           <div className="favorites-toolbar-actions">
+            <span className="favorites-count-badge">
+              {filteredFavorites.length === detailedFavorites.length
+                ? `${detailedFavorites.length} Saved ${
+                    detailedFavorites.length === 1 ? "Recipe" : "Recipes"
+                  }`
+                : `Showing ${filteredFavorites.length} of ${detailedFavorites.length} Saved`}
+            </span>
             <button
               type="button"
               className="fav-action-btn cart-btn"
               onClick={handleAddAllToShopping}
             >
-              <FaShoppingCart /> Add All to Shopping List
+              <FaShoppingCart aria-hidden="true" /> Add All to Shopping List
             </button>
             <button
               type="button"
               className="fav-action-btn clear-btn"
               onClick={handleClearFavorites}
             >
-              <FaTrash /> Clear All Favorites
+              <FaTrash aria-hidden="true" /> Clear All Favorites
             </button>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {loadingError && (
         <RequestError
@@ -256,8 +275,9 @@ const Favorites = () => {
           />
 
           <div className="fav-category-filter">
-            <label>Filter:</label>
+            <label htmlFor="favorites-category-select">Category:</label>
             <select
+              id="favorites-category-select"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
             >
@@ -282,108 +302,162 @@ const Favorites = () => {
       )}
 
       {/* FAVORITES GRID / EMPTY */}
-      {favorites.length === 0 ? (
-        <EmptyState
-          className="empty-favorites"
-          icon="♡"
-          iconClassName="empty-icon"
-          title="No Saved Recipes Yet"
-          description="Explore our vast recipe collection and click the heart icon on any dish to save it to your personal favorites."
-        >
-          <Link to="/recipes" className="browse-recipes-btn">
-            Explore Recipes &rarr;
-          </Link>
-        </EmptyState>
-      ) : detailedFavorites.length === 0 ? null : filteredFavorites.length === 0 ? (
-        <EmptyState
-          className="empty-favorites"
-          icon="🔍"
-          iconClassName="empty-icon"
-          title="No Matching Favorites"
-          description="Try clearing your search query or choosing another category filter."
-        >
-          <button
-            type="button"
-            className="browse-recipes-btn"
-            onClick={() => {
-              setSearchQuery("");
-              setSelectedCategory("All");
-            }}
+      <AnimatePresence mode="wait">
+        {favorites.length === 0 ? (
+          <motion.div
+            key="fav-empty-none"
+            variants={modalPanelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
           >
-            Reset Filters
-          </button>
-        </EmptyState>
-      ) : (
-        <section className="favorites-grid">
-          {filteredFavorites.map((recipe) => (
-            <article className="favorite-card" key={recipe.idMeal}>
-              <div className="favorite-image">
-                <img
-                  src={recipe.strMealThumb}
-                  alt={recipe.strMeal}
-                  loading="lazy"
-                />
+            <EmptyState
+              className="empty-favorites"
+              icon="♡"
+              iconClassName="empty-icon"
+              title="No Saved Recipes Yet"
+              description="Explore our vast recipe collection and click the heart icon on any dish to save it to your personal favorites."
+            >
+              <Link to="/recipes" className="browse-recipes-btn">
+                Explore Recipes &rarr;
+              </Link>
+            </EmptyState>
+          </motion.div>
+        ) : detailedFavorites.length === 0 ? null : filteredFavorites.length === 0 ? (
+          <motion.div
+            key="fav-empty-filtered"
+            variants={panelFadeVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <EmptyState
+              className="empty-favorites"
+              icon="🔍"
+              iconClassName="empty-icon"
+              title="No Matching Favorites"
+              description="Try clearing your search query or choosing another category filter."
+            >
+              <button
+                type="button"
+                className="browse-recipes-btn"
+                onClick={handleResetSearch}
+              >
+                Reset Filters
+              </button>
+            </EmptyState>
+          </motion.div>
+        ) : (
+          <motion.section
+            key={`fav-grid-${selectedCategory}-${searchQuery}`}
+            className="favorites-grid"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {filteredFavorites.map((recipe, idx) => {
+              const meta = getRecipeMetadata(recipe);
+              const recipeUrl = `/recipe/${recipe.idMeal}`;
 
-                <div className="fav-card-floating-actions">
-                  <button
-                    type="button"
-                    className="fav-plan-quick-btn"
-                    title="Add to Weekly Meal Plan"
-                    onClick={() => setActivePlanRecipe(recipe)}
-                  >
-                    <FaCalendarPlus />
-                  </button>
-                  <button
-                    type="button"
-                    className="remove-favorite"
-                    title="Remove from Favorites"
-                    onClick={() => handleRemoveFavorite(recipe)}
-                  >
-                    <FaTrash />
-                  </button>
-                </div>
-              </div>
+              return (
+                <motion.article
+                  className="favorite-card"
+                  key={recipe.idMeal}
+                  {...cardEntranceProps(idx)}
+                  whileHover={{ y: -4, transition: { duration: 0.2, ease: EASE_OUT } }}
+                >
+                  <div className="favorite-image">
+                    <Link
+                      to={recipeUrl}
+                      className="favorite-image-link"
+                      aria-label={`View recipe for ${recipe.strMeal}`}
+                    >
+                      <img
+                        src={recipe.strMealThumb}
+                        alt={recipe.strMeal}
+                        loading="lazy"
+                      />
+                    </Link>
 
-              <div className="favorite-content">
-                <div className="fav-meta-tags">
-                  {recipe.strCategory && (
-                    <span className="fav-cat-pill">{recipe.strCategory}</span>
-                  )}
-                  {recipe.strArea && (
-                    <span className="fav-cuisine-pill">🌍 {recipe.strArea}</span>
-                  )}
-                </div>
+                    <div className="fav-card-floating-actions">
+                      <motion.button
+                        type="button"
+                        className="fav-plan-quick-btn"
+                        whileTap={{ scale: 0.9 }}
+                        title="Add to Weekly Meal Plan"
+                        aria-label={`Add ${recipe.strMeal} to Weekly Meal Plan`}
+                        onClick={() => setActivePlanRecipe(recipe)}
+                      >
+                        <FaCalendarPlus aria-hidden="true" />
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        className="remove-favorite"
+                        whileTap={{ scale: 0.9 }}
+                        title="Remove from Favorites"
+                        aria-label={`Remove ${recipe.strMeal} from Favorites`}
+                        onClick={() => handleRemoveFavorite(recipe)}
+                      >
+                        <FaTrash aria-hidden="true" />
+                      </motion.button>
+                    </div>
+                  </div>
 
-                <h2>{recipe.strMeal}</h2>
+                  <div className="favorite-content">
+                    <div className="fav-meta-tags">
+                      {recipe.strCategory && (
+                        <span className="fav-cat-pill">{recipe.strCategory}</span>
+                      )}
+                      {recipe.strArea && (
+                        <span className="fav-cuisine-pill">🌍 {recipe.strArea}</span>
+                      )}
+                    </div>
 
-                <div className="fav-card-actions">
-                  <Link
-                    to={`/recipe/${recipe.idMeal}`}
-                    className="favorite-view-btn"
-                  >
-                    View Recipe &rarr;
-                  </Link>
-                  <button
-                    type="button"
-                    className="favorite-plan-btn"
-                    onClick={() => setActivePlanRecipe(recipe)}
-                  >
-                    <FaCalendarPlus /> Plan
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
+                    <h2 title={recipe.strMeal}>
+                      <Link to={recipeUrl} className="favorite-title-link">
+                        {recipe.strMeal}
+                      </Link>
+                    </h2>
+
+                    <div className="fav-meta-pills">
+                      <span className="fav-mini-chip">
+                        <FaClock aria-hidden="true" /> {meta.prepTime}m
+                      </span>
+                      <span className="fav-mini-chip">
+                        <FaFire aria-hidden="true" /> {meta.calories} kcal
+                      </span>
+                    </div>
+
+                    <div className="fav-card-actions">
+                      <Link to={recipeUrl} className="favorite-view-btn">
+                        View Recipe &rarr;
+                      </Link>
+                      <button
+                        type="button"
+                        className="favorite-plan-btn"
+                        onClick={() => setActivePlanRecipe(recipe)}
+                      >
+                        <FaCalendarPlus aria-hidden="true" /> Plan
+                      </button>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* PLANNER MODAL */}
-      {activePlanRecipe && (
-        <PlannerModal
-          recipe={activePlanRecipe}
-          onClose={() => setActivePlanRecipe(null)}
-        />
-      )}
+      <AnimatePresence>
+        {activePlanRecipe && (
+          <PlannerModal
+            recipe={activePlanRecipe}
+            onClose={() => setActivePlanRecipe(null)}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 };

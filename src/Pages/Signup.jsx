@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { modalPanelVariants, panelFadeVariants } from "../utils/motionVariants";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import FormField from "../components/FormField";
 import "../styles/signup.css";
@@ -90,7 +92,12 @@ const Signup = () => {
 
   return (
     <div className="signup-page">
-      <div className="signup-container">
+      <motion.div
+        className="signup-container"
+        variants={modalPanelVariants}
+        initial="hidden"
+        animate="visible"
+      >
         {/* Close */}
         <button
           type="button"
@@ -151,6 +158,8 @@ const Signup = () => {
             id="signup-password"
             label="Password"
             type="password"
+            showPasswordToggle
+            hint="Use at least 6 characters."
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Create a password"
@@ -164,6 +173,7 @@ const Signup = () => {
             id="signup-confirm"
             label="Confirm Password"
             type="password"
+            showPasswordToggle
             value={confirmPassword}
             onChange={(e) => {
               setConfirmPassword(e.target.value);
@@ -182,14 +192,27 @@ const Signup = () => {
         </form>
 
         {/* Message */}
-        {message && <p className={`message ${messageType}`}>{message}</p>}
+        <AnimatePresence>
+          {message && (
+            <motion.p
+              className={`message ${messageType}`}
+              role={messageType === "error" ? "alert" : "status"}
+              variants={panelFadeVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              {message}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         {/* Login */}
         <p className="login-link">
           Already have an account?
           <Link to="/login">Login</Link>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };
