@@ -106,4 +106,22 @@ src/
 
 ## Contributors
 
-- **shivamsingla115** — [@shivamsingla115](https://github.com/shivamsingla115)
+Thanks to everyone who has contributed to this project!
+
+The contributor list below is generated automatically from the
+repository's GitHub contribution history.
+
+[![Contributors](https://contrib.rocks/image?repo=shubham716259/finished)](https://github.com/shubham716259/finished/graphs/contributors)
+
+### Core Contributors
+
+- [shubham716259](https://github.com/shubham716259)
+- [shivamsingla115](https://github.com/shivamsingla115)
+- [Dhawal0809](https://github.com/Dhawal0809)
+
+> The contributor image updates automatically as GitHub recognizes new contributions.
+
+## Acknowledgements
+
+Thank you to all contributors for their time, effort, and support in
+improving this project.
