@@ -1,67 +1,109 @@
 # CookFusion
 
-CookFusion is a React single-page app for discovering recipes and organizing meals. It uses TheMealDB for recipe data and stores favorites, meal plans, shopping-list state, and locally created account data in the browser.
+CookFusion is a dark-mode React & Vite single-page web application for discovering recipes, matching meals to ingredients in your fridge, cooking distraction-free with step timers, planning weekly meals with live nutrition summaries, and generating categorized grocery lists. It fetches recipe data from [TheMealDB](https://www.themealdb.com/) and persists favorites, meal plans, shopping-list state, and local account sessions in the browser's `localStorage`.
+
+---
 
 ## Features
 
-- Explore recipes by name, main ingredient, cuisine/area, or category. Sort results and choose paged or load-more browsing.
-- View recipe details and save or remove recipes from Favorites.
-- Plan breakfast, lunch, and dinner across the week. Add recipes from Favorites or search, and auto-plan empty meal slots using available favorites and chicken recipes.
-- Build a shopping list from planned recipes, add custom items, categorize ingredients, and check items off.
-- Discover a random recipe, optionally filtered by a meal preference.
-- Use the sign-up, sign-in, and password-reset flows. Account details are stored locally in the browser; this project does not include a server-side account system.
+- **Home Discovery & Quick Filters**
+  - Full-screen hero showcase with quick navigation to recipe discovery and meal planning.
+  - Clickable quick-filter chips (`All`, `Quick < 20m`, `High-Protein`, `Vegetarian`, `Indian`, `Italian`, `Desserts`) and curated **Trending This Week** and **Quick 20-Minute Meals** discovery sections.
+- **Recipe Explorer & Fridge Ingredient Matcher ("Cook With What You Have")**
+  - Search and filter recipes by name, ingredient, cuisine/area, or category, with sorting and paged/load-more browsing.
+  - Interactive ingredient tag matcher that ranks recipes by ingredient match percentage and highlights missing ingredients.
+- **Recipe Detail & Distraction-Free Cooking Mode**
+  - Dynamic **Serving Size Scaler** (`1x`, `2x`, `4x`) and **Metric / Imperial** unit conversion for ingredient quantities.
+  - Full-screen **Cooking Mode** with large high-contrast typography, step progress indicators, and clickable inline step timers auto-detected from recipe instructions.
+- **Smart Weekly Meal Planner**
+  - Plan **Breakfast**, **Lunch**, and **Dinner** across a 7-day week with week navigation, day/period filters, and one-click **Auto-Plan** for empty slots.
+  - Live **Daily & Weekly Nutrition Summary Bar** tracking Calories, Protein, Carbs, and Fat as meals are added or removed.
+- **Auto-Categorized Shopping List**
+  - Automatically merges duplicate ingredients across planned meals and groups items by grocery aisle (`Produce`, `Meat & Seafood`, `Dairy & Eggs`, `Spices & Condiments`, `Grains & Pantry`).
+  - Supports custom items, check-off tracking, print view, and one-click **Copy List for WhatsApp / Clipboard**.
+- **Favorites, Surprise Me & Local Authentication**
+  - Save and manage favorite recipes via Redux Toolkit (`favoritesSlice`) backed by `localStorage`.
+  - **Surprise Me** random recipe generator with optional meal preference filtering.
+  - Local **Sign Up**, **Sign In**, and **Forgot Password** flows with an optional Google OAuth integration (`@react-oauth/google`) and an in-app account chooser fallback.
 
-Recipe search and detail features request data from TheMealDB, so an internet connection is needed for those features. Favorites, planner data, shopping-list state, and locally stored account data use `localStorage` in the current browser.
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, Vite 8, React Router DOM 7
+- **State Management:** Redux Toolkit (`@reduxjs/toolkit`, `react-redux`) + React Context (`AuthContext`, `PlannerContext`, `ToastContext`)
+- **Animations & Icons:** Framer Motion (`framer-motion` with `prefers-reduced-motion` support), React Icons (`react-icons`)
+- **Authentication:** LocalStorage auth + `@react-oauth/google`
+- **API:** TheMealDB REST API (`https://www.themealdb.com/api/json/v1/1`)
+- **Styling:** Modular plain CSS (`src/styles/`) with dark obsidian/charcoal surfaces and `#FF7A00` warm orange accents
+
+---
 
 ## Prerequisites
 
-- Node.js `^20.19.0` or `>=22.12.0` (the range required by the installed Vite version).
-- npm.
+- **Node.js** `^20.19.0` or `>=22.12.0`
+- **npm**
+- An active internet connection for fetching live recipes from TheMealDB API.
 
-## Installation
+---
 
-From the project root, install the locked dependencies:
+## Getting Started
 
-```sh
-npm ci
+1. **Install dependencies**
+
+   From the project directory (`finished-main/`):
+
+   ```sh
+   npm ci
+   ```
+
+   *(Or `npm install` if you prefer updating/installing directly.)*
+
+2. **Configure environment variables (optional)**
+
+   The app runs out of the box without a `.env` file. If you want to connect your own Google OAuth client, copy `.env.example` to `.env.local` and set:
+
+   | Variable | Required | Purpose |
+   | --- | --- | --- |
+   | `VITE_GOOGLE_CLIENT_ID` | No | Google Cloud OAuth 2.0 Client ID used by `GoogleOAuthProvider` and `GoogleSignInButton`. |
+
+   Make sure `http://localhost:5173` is listed under **Authorized JavaScript origins** in your Google Cloud Console credentials. When `VITE_GOOGLE_CLIENT_ID` is unconfigured (or contains the placeholder/default `apps.googleusercontent.com` check configured in `src/App.jsx`), sign-in uses the built-in in-app Google account chooser fallback.
+
+3. **Start the development server**
+
+   ```sh
+   npm run dev
+   ```
+
+---
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Starts the Vite development server |
+| `npm run build` | Builds the production bundle into `dist/` |
+| `npm run lint` | Runs ESLint across the project |
+| `npm run preview` | Previews the production build locally |
+
+---
+
+## Project Structure
+
+```text
+src/
+├── api/            # TheMealDB API client (mealDb.js)
+├── components/     # Reusable UI & feature components (Hero, HomeDiscovery, FridgeMatcher, CookingModeModal, NutritionSummaryBar, Navbar, Recipecard, etc.)
+├── context/        # AuthContext, PlannerContext, ToastContext
+├── Layouts/        # Mainlayout and AuthoLayout route wrappers
+├── Pages/          # Route pages (Home, Recipedetail, detail, Mealplanner, ShoppingList, favourites, Supriseme, About, Login, Signup, ForgotPassword, NotFound)
+├── store/          # Redux store and favoritesSlice
+├── styles/         # Modular CSS files for pages and components
+└── utils/          # Helper utilities (fridgeMatcher, motionVariants, recipeMeta, shoppingListUtils, timerParser, unitScaling)
 ```
 
-## Environment variables
+---
 
-The only environment variable referenced by the app is:
+## Contributors
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `VITE_GOOGLE_CLIENT_ID` | No | Read by the Google OAuth provider and sign-in component. `.env.example` contains a placeholder and notes for configuring a Google OAuth client. |
-
-To configure it, create a `.env.local` file in the project root and replace the placeholder value with your Google OAuth client ID. Add the app's origin (for local development, `http://localhost:5173`) to the authorized JavaScript origins in Google Cloud.
-
-The sign-in component includes an in-app account chooser fallback. The current OAuth client-ID detection also treats IDs containing `apps.googleusercontent.com` as unconfigured, so real Google OAuth may fall back to that chooser even when a standard Google client ID is provided.
-
-## Development
-
-Start the Vite development server:
-
-```sh
-npm run dev
-```
-
-Run ESLint:
-
-```sh
-npm run lint
-```
-
-## Production build
-
-Create the production bundle in `dist/`:
-
-```sh
-npm run build
-```
-
-To serve the built bundle locally for preview:
-
-```sh
-npm run preview
-```
+- **shivamsingla115** — [@shivamsingla115](https://github.com/shivamsingla115)
